@@ -1,0 +1,12 @@
+[package]
+name = "rot-rush-tests"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+# "vendored" builds the real Luau VM from source, so this needs a C++ compiler but no system Lua.
+mlua = { version = "0.10", features = ["luau", "vendored"] }
+
+[profile.dev]
+opt-level = 2
