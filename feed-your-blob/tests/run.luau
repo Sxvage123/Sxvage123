@@ -50,14 +50,22 @@ for _, file in files do
 	local fileStart = os.clock()
 	local count = 0
 	local function test(name: string, fn: () -> ())
+		local testStart = os.clock()
 		local ok, err = xpcall(fn, function(problem)
 			return `{problem}\n{debug.traceback()}`
 		end)
 		count += 1
+		if os.clock() - testStart > 2 then
+			print(string.format("      slow: %.1fs %s", os.clock() - testStart, name))
+		end
 		if ok then
 			passed += 1
 		else
 			table.insert(failed, `{file}: {name}\n    {err}`)
+			if process.env.FAIL_FAST then
+				print(`FAILED {name}: {err}`)
+				process.exit(1)
+			end
 		end
 	end
 	local ok, err = pcall(function()

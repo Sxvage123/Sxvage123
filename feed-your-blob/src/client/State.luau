@@ -1,0 +1,100 @@
+--!strict
+-- What the server has told us, and nothing else. Views read from here and listen for changes.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local Signal = require(ReplicatedStorage.Shared.Signal)
+
+export type Me = {
+	Pen: number,
+	Coins: number,
+	Income: number,
+	Growth: number,
+	Form: string,
+	Slots: number,
+	Mode: string,
+	Trophies: number,
+}
+export type Pen = { UserId: number, Name: string, Growth: number?, Form: string?, Trophies: number? }
+
+local State = {}
+
+State.me = nil :: Me?
+State.pens = {} :: { [number]: Pen }
+State.foods = {} :: { [number]: number }
+State.carry = {} :: { [number]: { number } }
+-- The spot that was emptied most recently: where food in someone's new trail came from.
+State.lastTaken = nil :: number?
+
+State.meChanged = Signal.new()
+State.penChanged = Signal.new() -- (pen)
+State.foodChanged = Signal.new() -- (spot)
+State.carryChanged = Signal.new() -- (pen, countBefore)
+State.fed = Signal.new() -- (pen, foods, growthBefore, growthAfter)
+State.refused = Signal.new() -- (request, reason, spot)
+
+local HELLO_RETRY_SECONDS = 6
+local meAt = 0
+
+function State.myPen(): number?
+	return State.me and State.me.Pen
+end
+
+-- Coins tick up here between messages from the server.
+function State.coinsNow(): number
+	local me = State.me
+	return if me then me.Coins + me.Income * (os.clock() - meAt) else 0
+end
+
+function State.start()
+	local function on(name: string, handler: (...any) -> ())
+		Remotes.get(name).OnClientEvent:Connect(handler)
+	end
+	on("Me", function(me)
+		State.me = me
+		meAt = os.clock()
+		State.meChanged:fire()
+	end)
+	on("Pen", function(pen, info)
+		State.pens[pen] = info
+		if not info and State.carry[pen] then
+			State.carry[pen] = nil
+			State.carryChanged:fire(pen, 0)
+		end
+		State.penChanged:fire(pen)
+	end)
+	on("Food", function(spot, food)
+		State.foods[spot] = food
+		if food == 0 then
+			State.lastTaken = spot
+		end
+		State.foodChanged:fire(spot)
+	end)
+	on("AllFood", function(text)
+		for spot = 1, #text do
+			State.foods[spot] = string.byte(text, spot)
+			State.foodChanged:fire(spot)
+		end
+	end)
+	on("Carry", function(pen, foods)
+		local before = #(State.carry[pen] or {})
+		State.carry[pen] = foods
+		State.carryChanged:fire(pen, before)
+	end)
+	on("Fed", function(pen, foods, before, after)
+		State.fed:fire(pen, foods, before, after)
+	end)
+	on("Refused", function(request, reason, spot)
+		State.refused:fire(request, reason, spot)
+	end)
+
+	-- Everything is listening now. Ask again if the answer gets lost.
+	task.spawn(function()
+		while #State.foods == 0 do
+			Remotes.get("Hello"):FireServer()
+			task.wait(HELLO_RETRY_SECONDS)
+		end
+	end)
+end
+
+return State

@@ -1,6 +1,49 @@
 --!strict
--- Starts the client. Controllers are added here in order as each prompt builds them.
+-- Starts everything on a player's screen. Views and buttons listen first, then we say hello.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local StarterGui = game:GetService("StarterGui")
 
-require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Remotes"))
+-- Scripts can start before the rest of the game has arrived.
+if not game:IsLoaded() then
+	game.Loaded:Wait()
+end
+
+local FoodConfig = require(ReplicatedStorage.Shared.Config.FoodConfig)
+local Models = require(ReplicatedStorage.Shared.Models)
+
+local Client = script.Parent
+local Actions = require(Client.Actions)
+local BlobView = require(Client.Views.BlobView)
+local CarryView = require(Client.Views.CarryView)
+local FoodView = require(Client.Views.FoodView)
+local Hud = require(Client.Hud)
+local Input = require(Client.Input)
+local Interaction = require(Client.Interaction)
+local State = require(Client.State)
+
+Actions.start()
+FoodView.start()
+CarryView.start()
+BlobView.start()
+Hud.start()
+Interaction.start()
+Input.start()
+State.start()
+
+-- There are no tools in this game, so the backpack bar would only be in the way.
+task.spawn(function()
+	pcall(function()
+		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false)
+	end)
+end)
+
+-- Get the models ready in the order they are likely to be seen.
+task.spawn(function()
+	local names = { "Blob" }
+	for _, food in FoodConfig.List do
+		table.insert(names, `Food_{food.Id}`)
+	end
+	Models.preload(names)
+end)
+
 print("Feed Your Blob: client ready")

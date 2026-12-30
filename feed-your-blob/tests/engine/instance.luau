@@ -22,6 +22,7 @@ local EXTRA_PROPERTIES: { [string]: { [string]: boolean } } = {
 	Player = { Character = true },
 	Players = { LocalPlayer = true },
 	Workspace = { CurrentCamera = true },
+	UserInputService = { PreferredInput = true },
 }
 
 local propertyCache = {}
@@ -98,6 +99,10 @@ function InstanceEngine.new(world: any)
 	local methods = {}
 	local classMethods: { [string]: { [string]: any } } = {}
 	engine.classMethods = classMethods
+	-- Values that are worked out when read, such as where a button ended up on screen.
+	local classGetters: { [string]: { [string]: (any) -> any } } = {}
+	engine.classGetters = classGetters
+	engine.isA = isA
 	engine.data = data
 	engine.count = 0
 
@@ -107,6 +112,7 @@ function InstanceEngine.new(world: any)
 		Humanoid = { "Died", "StateChanged", "Running" },
 		Player = { "CharacterAdded", "CharacterRemoving", "CharacterAppearanceLoaded", "Chatted" },
 		Players = { "PlayerAdded", "PlayerRemoving" },
+		DataModel = { "Loaded" },
 		RemoteEvent = { "OnServerEvent", "OnClientEvent" },
 		UnreliableRemoteEvent = { "OnServerEvent", "OnClientEvent" },
 		BindableEvent = { "Event" },
@@ -116,7 +122,7 @@ function InstanceEngine.new(world: any)
 		Sound = { "Ended", "Loaded" },
 		Tween = { "Completed" },
 		RunService = { "Heartbeat", "Stepped", "RenderStepped", "PreSimulation", "PostSimulation", "PreRender" },
-		UserInputService = { "InputBegan", "InputEnded", "InputChanged", "LastInputTypeChanged" },
+		UserInputService = { "InputBegan", "InputEnded", "InputChanged", "LastInputTypeChanged", "WindowFocused", "WindowFocusReleased" },
 		MarketplaceService = { "PromptGamePassPurchaseFinished", "PromptProductPurchaseFinished", "PromptPurchaseFinished" },
 	}
 	local function hasEvent(className: string, name: string): boolean
@@ -587,6 +593,11 @@ function InstanceEngine.new(world: any)
 		end
 		if state.getters and state.getters[key] then
 			return state.getters[key]()
+		end
+		for owner, getters in classGetters do
+			if getters[key] and isA(state.className, owner) then
+				return getters[key](self)
+			end
 		end
 		if key == "Position" and isA(state.className, "BasePart") then
 			return (state.props.CFrame or CFrame.new()).Position

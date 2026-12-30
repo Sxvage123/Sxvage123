@@ -12,7 +12,7 @@ Roblox Studio is not available on the build machine, so "tested" means tested in
 | 05 | Getting models into Roblox | Done, not yet opened in Studio | 15 tests, every triangle compared with the Blender export, 16 deliberate breaks all caught |
 | 06 | Saving | Done, not yet run on real Roblox | 30 tests (crashes, two servers, outages, damaged saves, purchases, shutdown), about 28 deliberate breaks caught |
 | 07 | Core loop | Done on the server; nothing to see yet | 29 tests with R6 and R15 bodies, 7 kinds of cheating, 6 bots making real trips for 10 minutes, 31 deliberate breaks |
-| 08 | Controls and HUD | Next | |
+| 08 | Controls and HUD | Done, drawn on 6 kinds of screen; not yet tried in Studio | 23 tests with real clients (lag, lost messages, players leaving, over 20 screen sizes), pictures made from the real code, 32 deliberate breaks |
 | 09 | Noise and the giant | Queued | |
 | 10 | Giant model | Queued | |
 | 11 | Kitchen | Queued | |
@@ -42,6 +42,12 @@ Roblox Studio is not available on the build machine, so "tested" means tested in
 - **Messages** are listed in `Shared/Remotes.luau`. The client must send `Hello` once it is listening. Food spots and foods are numbers: places in `LayoutConfig.Spots` and `FoodConfig.List`.
 - Coins on screen count up by themselves from `Me.Coins` and `Me.Income`; the server corrects them every 15 seconds.
 - `Refused` is normal when someone else grabbed first (`Gone`). The client should put the food back quietly.
+- **Client code:** `State` (what the server said), `Actions` (what we want, shown before the server answers), `Interaction` (what the big button would do), `Views/*` (food, trail, blobs) and `Hud/*`. Models come from `Views/Pool`, which reuses them. Looks and timing are in `ClientConfig`.
+- **For the giant:** `Hud.setNoise(0 to 1, "words")` shows the meter and `Hud.setNoise(nil)` hides it. `Hud.pop("text")` shows a short message.
+- Carried food follows in a formation to the sides and low down (`ClientConfig.Carry.Places`), so it never blocks the camera.
+- `tools/pictures.sh` plays scenes with the real code and draws what players would see. Look at them after every visual change; they caught upside-down pizza that no test noticed.
+- `tests/engine/play.luau` has shortcuts for tests that play the game with real clients. `tools/test.sh [filter]` runs the spec files side by side.
+- **Only Studio can tell:** whether the food pictures in the carry slots draw correctly, how Roblox's own emoji look, and how the touch buttons feel in the hand.
 - **Saving:** `require(Server.Data)` gives `get`, `isSaving`, `onReady`, `onLeaving`, `save`, `grantPurchase`. Fields live in `Server/Data/Schema.luau`; a new field only needs a rule there.
 - Wrote our own save layer instead of using ProfileStore (DESIGN's first choice), because GitHub downloads are blocked on the build machine.
 - The player's `SaveStatus` attribute is `Loading`, `Ready` or `Practice`. `SaveProblem` says why (`offline`, `locked`, `newer`, `damaged`). The screen from prompt 08 must show both.

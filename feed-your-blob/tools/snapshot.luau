@@ -1,0 +1,279 @@
+--!nonstrict
+-- Plays short scenes with the real server and client code, and writes down what each player would
+-- see: every UI object and every 3D piece. art/scene.py and tools/draw-hud.cjs turn that into pictures.
+-- Usage: lune run tools/snapshot [name filter]
+local fs = require("@lune/fs")
+local process = require("@lune/process")
+local roblox = require("@lune/roblox")
+local serde = require("@lune/serde")
+
+local World = require("../tests/engine/world")
+local Vector3, CFrame = roblox.Vector3, roblox.CFrame
+
+local OUT = "build/snapshots"
+fs.writeDir(OUT)
+
+local function start()
+	local world = World.new():boot()
+	local function load(at)
+		return world:asServer(function()
+			return world:requireModule(at)
+		end)
+	end
+	world.Layout = load(world.shared.Config.LayoutConfig)
+	world.Food = load(world.shared.Config.FoodConfig)
+	world.Remotes = load(world.shared.Remotes)
+	world.PlayerData = load(world.server.Data)
+	world.Actors = load(world.server.Services.Actors)
+	world.Broadcast = load(world.server.Services.Broadcast)
+	world.FoodService = load(world.server.Services.FoodService)
+	return world
+end
+
+local function client(world, player, path)
+	return world:asContext(world.clients[player].context, function()
+		return world:requireModule(path)
+	end)
+end
+
+local function stand(world, player, position, facing)
+	local at = position + Vector3.new(0, 3, 0)
+	world.instances.asHarness(function()
+		player.Character:PivotTo(CFrame.lookAt(at, Vector3.new(facing.X, at.Y, facing.Z)))
+	end)
+	world.Actors.forgetTravel(world.Actors.get(player))
+end
+
+local function give(world, player, changes)
+	local data = world.PlayerData.get(player)
+	world:asServer(function()
+		data.Blob.Growth = changes.Growth or data.Blob.Growth
+		data.Blob.Form = changes.Form or data.Blob.Form
+		data.Coins = changes.Coins or data.Coins
+		data.Upgrades.CarrySlots = changes.CarrySlots or data.Upgrades.CarrySlots
+		data.Trophies = changes.Trophies or data.Trophies
+		world.Broadcast.pen(world.Actors.get(player))
+		world.Broadcast.me(player)
+	end)
+end
+
+local function carry(world, player, names)
+	local actor = world.Actors.get(player)
+	world:asServer(function()
+		for _, name in names do
+			for index, food in world.Food.List do
+				if food.Id == name then
+					table.insert(actor.Carry, { Food = index })
+				end
+			end
+		end
+		world.Broadcast.carry(actor)
+	end)
+end
+
+local function color(value)
+	return { math.round(value.R * 255), math.round(value.G * 255), math.round(value.B * 255) }
+end
+
+local function write(world, player, name, camera)
+	local screen = world.clients[player].screen
+	local hud = {}
+	for order, item in world:screenshot(player) do
+		local object = item.Instance
+		local corner, strokes = nil, {}
+		for _, child in object:GetChildren() do
+			if child.ClassName == "UICorner" then
+				corner = child.CornerRadius
+			elseif child.ClassName == "UIStroke" then
+				table.insert(strokes, { Thickness = child.Thickness * item.Scale, Color = color(child.Color) })
+			end
+		end
+		local entry = {
+			Name = object.Name, Class = object.ClassName, Order = order,
+			X = item.X, Y = item.Y, W = item.W, H = item.H, Scale = item.Scale,
+			Background = color(object.BackgroundColor3), BackgroundOpacity = 1 - object.BackgroundTransparency,
+			Radius = corner and math.min(corner.Scale * math.min(item.W, item.H) + corner.Offset * item.Scale, math.min(item.W, item.H) / 2) or 0,
+			Strokes = strokes, Food = nil,
+		}
+		if object:IsA("TextLabel") or object:IsA("TextButton") then
+			entry.Text, entry.TextSize = object.Text, object.TextSize * item.Scale
+			entry.TextColor, entry.Align = color(object.TextColor3), object.TextXAlignment.Name
+		end
+		local food = object:GetAttribute("Food")
+		if food then
+			entry.Food = world.Food.List[food].Id
+		end
+		table.insert(hud, entry)
+	end
+
+	local parts = {}
+	local Pool = client(world, player, world.client.Views.Pool)
+	local mine = world:asContext(world.clients[player].context, Pool.folder)
+	for _, part in world:service("Workspace"):GetDescendants() do
+		if not part:IsA("BasePart") or part.Transparency >= 1 or part.Name == "HumanoidRootPart" then
+			continue
+		end
+		local visuals = part:FindFirstAncestor("Visuals")
+		if visuals and visuals ~= mine then
+			continue
+		end
+		table.insert(parts, {
+			Model = part.Parent.Name, Part = part.Name, Visual = visuals ~= nil,
+			Size = { part.Size.X, part.Size.Y, part.Size.Z }, Color = color(part.Color),
+			CFrame = { part.CFrame:GetComponents() },
+		})
+	end
+
+	local root = player.Character.HumanoidRootPart
+	local eye = camera and camera.From or (root.CFrame * CFrame.new(3, 7, 17)).Position
+	local at = camera and camera.At or (root.CFrame * CFrame.new(0, 1.5, -6)).Position
+	fs.writeFile(`{OUT}/{name}.json`, serde.encode("json", {
+		Name = name, Screen = screen, Hud = hud, Parts = parts,
+		Eye = { eye.X, eye.Y, eye.Z }, LookAt = { at.X, at.Y, at.Z },
+	}))
+	world:assertClean()
+	print(`{name}: {#hud} UI objects, {#parts} pieces`)
+end
+
+local function nearest(world, room, to)
+	local best
+	for spot, place in world.Layout.Spots do
+		if place.Room == room and world:asServer(function() return world.FoodService.foodAt(spot) end) then
+			if not best or (place.Position - to).Magnitude < (world.Layout.Spots[best].Position - to).Magnitude then
+				best = spot
+			end
+		end
+	end
+	return best
+end
+
+local Scenes = {}
+
+local function kitchen(name, screen, options)
+	Scenes[name] = function()
+		local world = start()
+		local player = world:join({ runClient = true, screen = screen, name = "Me" })
+		world:step(1.5)
+		give(world, player, options.Give or {})
+		if options.Carry then
+			carry(world, player, options.Carry)
+		end
+		local spot = nearest(world, options.Room or "Floor", options.Near or Vector3.new(40, 0, 60))
+		local place = world.Layout.Spots[spot].Position
+		stand(world, player, place + Vector3.new(4, 0, 7), place + Vector3.new(-20, 0, -40))
+		world:step(1.2)
+		local Hud = client(world, player, world.client.Hud)
+		world:asContext(world.clients[player].context, function()
+			Hud.setNoise(options.Noise, options.Words)
+			if options.Pop then
+				Hud.pop(options.Pop)
+			end
+		end)
+		if options.Mode then
+			world:tap(player, options.Mode)
+		end
+		if options.Status then
+			world:asServer(function()
+				player:SetAttribute("SaveStatus", options.Status)
+			end)
+		end
+		world:step(0.3)
+		write(world, player, name)
+	end
+end
+
+local function home(name, screen, options)
+	Scenes[name] = function()
+		local world = start()
+		local others = {}
+		for index, other in { { 420, "Fire" }, { 1300, "Frost" }, { 60, "Plain" }, { 7000, "Gold" }, { 2600, "Toxic" } } do
+			others[index] = world:join({ name = `Friend{index}` })
+			world:step(0.6)
+			give(world, others[index], { Growth = other[1], Form = other[2] })
+		end
+		local player = world:join({ runClient = true, screen = screen, name = "Me" })
+		world:step(1.5)
+		give(world, player, options.Give)
+		carry(world, player, options.Carry)
+		local pen = world.Layout.Pens[world.Actors.get(player).Pen]
+		stand(world, player, pen.Spawn, pen.Center)
+		world:step(2.5)
+		if options.Press then
+			options.Press(world, player)
+		end
+		if not options.NoWrite then
+			write(world, player, name)
+		end
+	end
+end
+
+local function close(name, prepare)
+	home(name, "Phone", {
+		Give = { Growth = 210, Coins = 1840, CarrySlots = 3 }, Carry = { "Donut", "Cupcake", "Strawberry", "Cookie" }, NoWrite = true,
+		Press = function(world, player)
+			local pen = world.Actors.get(player).Pen
+			local center = world.Layout.Pens[pen].Center
+			local toward = (world.Layout.Pens[pen].Spawn - center).Unit
+			prepare(world, player, pen)
+			write(world, player, name, { From = center + toward * 17 + Vector3.new(6, 8, 0), At = center + Vector3.new(0, 4, 0) })
+		end,
+	})
+end
+close("blob_blink", function(world, player, pen)
+	local BlobView = client(world, player, world.client.Views.BlobView)
+	world:asContext(world.clients[player].context, function()
+		BlobView.get(pen).BlinkAt = world.scheduler.now - 0.08
+	end)
+	world:step(0.02)
+end)
+close("blob_eating", function(world, player)
+	world:tap(player, "Main")
+	world:step(0.42)
+end)
+
+local GOODIES = { "Donut", "Cupcake", "Strawberry", "Cookie" }
+kitchen("phone_grab", "Phone", { Noise = 0.2, Words = "Shhh..." })
+kitchen("smallphone_busiest", "SmallPhone", {
+	Give = { Growth = 5900, Coins = 987_654_321, CarrySlots = 5 }, Carry = { "Donut", "Burger", "Milk", "PizzaSlice", "GoldenEgg" },
+	Noise = 0.86, Words = "The giant is waking up!", Pop = "Hands full! Feed your blob first", Mode = "Sprint", Status = "Practice",
+})
+kitchen("tablet_grab", "SmallTablet", { Give = { Growth = 160, Coins = 5230, CarrySlots = 2 }, Carry = { "Chili" }, Room = "Counter", Noise = 0.55, Words = "The giant is stirring...", Mode = "Sneak" })
+kitchen("laptop_grab", "Laptop", { Give = { Growth = 160, Coins = 5230, CarrySlots = 2 }, Carry = { "Cookie" }, Room = "Counter", Noise = 0.4, Words = "Shhh..." })
+home("phone_feed", "Phone", { Give = { Growth = 210, Coins = 1840, CarrySlots = 3 }, Carry = GOODIES })
+home("desktop_feed", "Desktop", { Give = { Growth = 210, Coins = 1840, CarrySlots = 3 }, Carry = GOODIES })
+home("console_feed", "Console", { Give = { Growth = 15_000, Coins = 4.2e6, CarrySlots = 5, Form = "Gold" }, Carry = GOODIES })
+
+-- The little food pictures come from the real ViewportFrames: same pieces, same camera.
+Scenes.icons = function()
+	local world = start()
+	local player = world:join({ runClient = true, name = "Me" })
+	world:step(1)
+	local FoodIcon = client(world, player, world.client.Hud.FoodIcon)
+	local list = {}
+	for food, info in world.Food.List do
+		local frame = world:asContext(world.clients[player].context, function()
+			return FoodIcon.new(food)
+		end)
+		world:step(0.5)
+		local parts = {}
+		for _, part in frame:GetDescendants() do
+			if part:IsA("BasePart") then
+				table.insert(parts, {
+					Model = part.Parent.Name, Part = part.Name, Visual = true, Color = color(part.Color),
+					Size = { part.Size.X, part.Size.Y, part.Size.Z }, CFrame = { part.CFrame:GetComponents() },
+				})
+			end
+		end
+		local eye = frame.CurrentCamera.CFrame.Position
+		table.insert(list, { Name = info.Id, Parts = parts, Eye = { eye.X, eye.Y, eye.Z }, FieldOfView = frame.CurrentCamera.FieldOfView })
+	end
+	fs.writeFile(`{OUT}/icons.list`, serde.encode("json", list))
+	world:assertClean()
+end
+
+local filter = process.args[1]
+for name, scene in Scenes do
+	if not filter or name:find(filter, 1, true) then
+		scene()
+	end
+end

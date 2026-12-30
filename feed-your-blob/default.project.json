@@ -11,6 +11,9 @@
     "StarterPlayer": {
       "StarterPlayerScripts": {
         "Client": { "$path": "src/client" }
+      },
+      "$properties": {
+        "EnableMouseLockOption": false
       }
     },
     "Workspace": {
@@ -22,6 +25,11 @@
     "Players": {
       "$properties": {
         "CharacterAutoLoads": true
+      }
+    },
+    "StarterGui": {
+      "$properties": {
+        "ScreenOrientation": "LandscapeSensor"
       }
     }
   }

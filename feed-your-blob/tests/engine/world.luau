@@ -4,6 +4,7 @@
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
 local roblox = require("@lune/roblox")
+local Gui = require("./gui")
 local InstanceEngine = require("./instance")
 local Scheduler = require("./scheduler")
 local Signal = require("./signal")
@@ -180,6 +181,7 @@ function World.new(options: any?)
 
 	self.instances = InstanceEngine.new(self)
 	self:buildServices()
+	Gui.install(self)
 	self:buildEnvironment()
 	return self
 end
@@ -379,7 +381,8 @@ function World.buildServices(self: any)
 				args[index] = overTheWire(self, args[index])
 			end
 			local client = self.clients[player]
-			if client then
+			-- Tests can set `loseMessage = function(name)` to return true, and it never arrives.
+			if client and not (self.loseMessage and self.loseMessage(data[event].name)) then
 				table.insert(client.received, { event = data[event].name, args = args })
 				deliver(function()
 					engine.eventOf(event, "OnClientEvent"):fireTo(client.context, table.unpack(args, 1, args.n))
@@ -989,7 +992,7 @@ function World.kill(self: any, player: any)
 	end)
 end
 
--- options: name, userId, rig ("R6" or "R15"), scale, runClient, passes, ignoreRespawnLocation
+-- options: name, userId, rig ("R6" or "R15"), scale, runClient, screen (see gui.luau), passes, ignoreRespawnLocation
 function World.join(self: any, options: any?): any
 	options = options or {}
 	local engine = self.instances
@@ -1004,7 +1007,7 @@ function World.join(self: any, options: any?): any
 		gui.Parent = player
 	end)
 	local context = { name = data[player].name, player = player, isServer = false, modules = {} }
-	self.clients[player] = { context = context, options = options, received = {} }
+	self.clients[player] = { context = context, options = options, received = {}, screen = Gui.Screens[options.screen or "Desktop"] }
 	if options.passes then
 		self.ownedPasses[data[player].props.UserId] = options.passes
 	end
@@ -1021,6 +1024,7 @@ function World.join(self: any, options: any?): any
 	self:spawnCharacter(player)
 	if options.runClient then
 		self:runScripts(self.client, "LocalScript", context)
+		self:setScreen(player, options.screen or "Desktop")
 	end
 	return player
 end
