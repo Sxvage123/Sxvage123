@@ -1,5 +1,8 @@
 --!strict
 -- The buttons that open windows. A red dot says that something new can be done there.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shop = require(ReplicatedStorage.Shared.Logic.Shop)
 local Ui = require(script.Parent.Ui)
 
 local Menu = {}
@@ -9,6 +12,7 @@ export type Entry = { Name: string, Icon: string, Words: string, Color: string, 
 local ENTRIES: { Entry } = {
 	{ Name = "Upgrades", Icon = "⬆️", Words = "UPGRADE", Color = "Feed", Keyboard = "U", Gamepad = "Y" },
 	{ Name = "Book", Icon = "📖", Words = "BLOBS", Color = "Header", Keyboard = "B", Gamepad = "▲" },
+	{ Name = "Shop", Icon = "🛒", Words = "SHOP", Color = "Grab", Keyboard = "P", Gamepad = "▼" },
 }
 -- Drawn at this size, then scaled.
 local SIZE = 64
@@ -16,6 +20,9 @@ local SIZE = 64
 function Menu.new(parent: Instance, press: (string) -> ())
 	local buttons: { [string]: any } = {}
 	for index, entry in ENTRIES do
+		if entry.Name == "Shop" and not Shop.isOpen() then
+			continue
+		end
 		local scale = Ui.make("UIScale", {})
 		local key = Ui.text({ Name = "Key", TextColor3 = Ui.color("Ink"), TextSize = 15, Edge = 0, Text = "" })
 		local cap = Ui.frame({

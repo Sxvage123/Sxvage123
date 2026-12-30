@@ -31,6 +31,12 @@ local PRESS: { [Enum.KeyCode]: () -> () } = {
 	[Enum.KeyCode.DPadUp] = function()
 		Hud.toggle("Book")
 	end,
+	[Enum.KeyCode.P] = function()
+		Hud.toggle("Shop")
+	end,
+	[Enum.KeyCode.DPadDown] = function()
+		Hud.toggle("Shop")
+	end,
 }
 local HOLD: { [Enum.KeyCode]: Actions.Mode } = {
 	[Enum.KeyCode.LeftShift] = "Sprint",

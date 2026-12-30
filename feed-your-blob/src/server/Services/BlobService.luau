@@ -26,10 +26,11 @@ function BlobService.payday()
 	local now = os.clock()
 	local elapsed = now - paidAt
 	paidAt = now
-	for player in Actors.all() do
+	for player, actor in Actors.all() do
 		local data = PlayerData.get(player)
 		if data then
-			data.Coins += elapsed * Economy.incomePerSecond(data.Blob, data.Trophies, false)
+			local double = actor.Owned.DoubleCoins == true
+			data.Coins += elapsed * Economy.incomePerSecond(data.Blob, data.Trophies, double)
 		end
 	end
 end

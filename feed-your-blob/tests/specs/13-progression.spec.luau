@@ -245,16 +245,19 @@ return function(test, expect)
 	end)
 
 	-- Windows ----------------------------------------------------------------------------------------
-	local ALL = { "Upgrades", "Book", "BreakOut", "Away" }
+	local ALL = { "Upgrades", "Book", "BreakOut", "Away", "Shop", "Shop styles" }
 
 	test("every window fits on every screen, with buttons big enough for a thumb", function()
-		local world = server()
+		local world = server({ shop = true })
 		local player = join(world, { screen = "Phone" })
 		give(world, player, { Growth = 15_300, Coins = 123_456, Trophies = 3 })
 		world:asServer(function()
 			actor(world, player).Away = { Coins = 28_812_345, Seconds = 3600, Full = true }
 			world.Broadcast.me(player)
 		end)
+		-- The fullest shop: the party hat has a card too.
+		actor(world, player).Owned.StarterPack = true
+		world:asServer(function() world.Broadcast.me(player) end)
 		world:step(0.5)
 		expect.equal(hud(player, "Title").Text, "Welcome back!")
 		for name, screen in Gui.Screens do
@@ -263,9 +266,11 @@ return function(test, expect)
 				as(world, player, function()
 					local Hud = mod(world, player, "Hud")
 					Hud.closeWindow()
-					Hud.toggle(window)
+					Hud.toggle(window:split(" ")[1])
 				end)
+				if window:find("Shop") then world:tap(player, if window == "Shop" then "TabBoosts" else "TabStyles") end
 				world:step(0.15)
+				if window == "Shop styles" then expect.truthy(shown(world, player, "GetPartyHat")) end
 				local items = world:screenshot(player)
 				local frame, topBar
 				for _, item in items do
@@ -300,7 +305,7 @@ return function(test, expect)
 	end)
 
 	test("the menu buttons never sit on anything else", function()
-		local world = server()
+		local world = server({ shop = true })
 		local player = join(world, { screen = "Phone" })
 		give(world, player, { Growth = 5900, Coins = 987654321, CarrySlots = 5, Trophies = 12 })
 		for name, screen in Gui.Screens do
@@ -308,7 +313,7 @@ return function(test, expect)
 			world:step(0.1)
 			local boxes = {}
 			for _, item in world:screenshot(player) do
-				if table.find({ "CoinPill", "Bar", "Slots", "Hints", "OpenUpgrades", "OpenBook" }, item.Instance.Name) then boxes[item.Instance.Name] = item end
+				if table.find({ "CoinPill", "Bar", "Slots", "Hints", "OpenUpgrades", "OpenBook", "OpenShop" }, item.Instance.Name) then boxes[item.Instance.Name] = item end
 			end
 			for a, one in boxes do
 				expect.truthy(one.X >= screen.Left and one.Y >= screen.Top and one.Y + one.H <= screen.Height - screen.Bottom + 1, `{name}: {a} is off the screen`)
@@ -318,6 +323,7 @@ return function(test, expect)
 					end
 				end
 			end
+			expect.truthy(boxes.OpenShop, name)
 			expect.truthy(boxes.OpenUpgrades.W >= 44, `{name}: the button is too small`)
 			if screen.Input == "Touch" then
 				local top = screen.Top + (screen.Height - screen.Top - screen.Bottom) / 3
@@ -603,12 +609,13 @@ return function(test, expect)
 		local taken
 		for _ = 1, 50 do
 			world:step(1 / 60)
-			if as(world, friend, function() return BlobView.get(mine).AddOnName end) == "GoldCrown" then
+			local extra = as(world, friend, function() return BlobView.get(mine).Extras.Form end)
+			if extra and extra.Name == "GoldCrown" then
 				taken = as(world, friend, function() return BlobView.takeOver(mine) end)
 				break
 			end
 		end
-		expect.truthy(taken and not taken.AddOn, "caught it in the middle")
+		expect.truthy(taken and taken.Extras.Form and not taken.Extras.Form.Rig, "caught it in the middle")
 		as(world, friend, function() BlobView.giveBack(taken) end)
 		world:step(3)
 		expect.equal(#Play.modelsNamed(world, friend, "GoldCrown"), 0)

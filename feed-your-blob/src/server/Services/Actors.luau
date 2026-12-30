@@ -15,6 +15,8 @@ export type Actor = {
 	Carry: { Carried },
 	-- Coins earned before this visit, if there were any.
 	Away: { Coins: number, Seconds: number, Full: boolean }?,
+	-- Game passes, such as { DoubleCoins = true }. Missing means Roblox did not answer yet.
+	Owned: { [string]: boolean },
 	-- Rate limit: requests left, and when that was last worked out.
 	Allowance: number,
 	AllowanceAt: number,
@@ -36,6 +38,7 @@ function Actors.add(player: Player, pen: number): Actor
 		Mode = "Walk",
 		Carry = {},
 		Away = nil,
+		Owned = {},
 		Allowance = RATE,
 		AllowanceAt = os.clock(),
 		SeenPosition = nil,

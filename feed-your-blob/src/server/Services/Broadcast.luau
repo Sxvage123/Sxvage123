@@ -8,6 +8,7 @@ local Actors = require(script.Parent.Actors)
 local PlayerData = require(script.Parent.Parent.Data)
 local Economy = require(ReplicatedStorage.Shared.Logic.Economy)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local Shop = require(ReplicatedStorage.Shared.Logic.Shop)
 
 local Broadcast = {}
 
@@ -29,16 +30,19 @@ local function meState(player: Player): any
 	return {
 		Pen = actor.Pen,
 		Coins = data.Coins,
-		Income = Economy.incomePerSecond(data.Blob, data.Trophies, false),
+		Income = Economy.incomePerSecond(data.Blob, data.Trophies, actor.Owned.DoubleCoins == true),
 		Growth = data.Blob.Growth,
 		Form = data.Blob.Form,
-		Slots = Economy.carrySlots(data.Upgrades.CarrySlots, 0),
+		Slots = Economy.carrySlots(data.Upgrades.CarrySlots, Shop.extraSlots(actor.Owned)),
 		Mode = actor.Mode,
 		Trophies = data.Trophies,
 		Upgrades = table.clone(data.Upgrades),
 		Book = table.clone(data.Book),
 		-- What was earned before this visit. Sent every time, so it cannot get lost; shown once.
 		Away = actor.Away,
+		Owned = table.clone(actor.Owned),
+		Owed = table.clone(data.Owed),
+		Wear = table.clone(data.Wear),
 	}
 end
 
@@ -68,6 +72,8 @@ local function penState(actor: Actors.Actor): any
 		Trophies = data and data.Trophies,
 		-- How often the pen was made bigger, which changes its fence.
 		Level = data and data.Upgrades.BiggerPen,
+		Hat = data and Shop.worn("Hat", data.Wear, actor.Owned),
+		Skin = data and Shop.worn("Skin", data.Wear, actor.Owned),
 	}
 end
 
@@ -97,6 +103,21 @@ end
 
 function Broadcast.refused(player: Player, request: string, reason: string, spot: number?)
 	Remotes.get("Refused"):FireClient(player, request, reason, spot)
+end
+
+-- A Robux purchase arrived. `isWaiting` means it is safely kept until it is worth using.
+function Broadcast.bought(player: Player, item: string, isWaiting: boolean)
+	if Actors.inServer(player) then
+		Remotes.get("Bought"):FireClient(player, item, isWaiting)
+	end
+end
+
+-- When the giant can be woken for Robux again, in server time.
+local wakeReadyAt = 0
+
+function Broadcast.wakeReady(at: number)
+	wakeReadyAt = at
+	Remotes.get("WakeReady"):FireAllClients(at)
 end
 
 -- The last thing said about the giant, for players who arrive later.
@@ -145,6 +166,7 @@ function Broadcast.everything(player: Player, allFood: string)
 	for pot, way in pots do
 		Remotes.get("Pot"):FireClient(player, pot, way)
 	end
+	Remotes.get("WakeReady"):FireClient(player, wakeReadyAt)
 	Broadcast.me(player)
 end
 

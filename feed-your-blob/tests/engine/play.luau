@@ -19,6 +19,11 @@ function Play.server(options)
 	world.FoodService = load(world.server.Services.FoodService)
 	return world
 end
+-- The number of a shop item, in a world with `shop = true`.
+function Play.shopId(world, name)
+	local Shop = world:asServer(function() return world:requireModule(world.shared.Logic.Shop) end)
+	return Shop.item(name).RobloxId
+end
 -- One of the player's own client modules, such as Play.mod(world, player, "Views/FoodView").
 function Play.mod(world, player, path)
 	return world:asContext(world.clients[player].context, function()
@@ -83,7 +88,7 @@ function Play.sent(world, name) return world.sent[name] or 0 end
 -- Counts what clients ask for, and can swallow it.
 function Play.watch(world, ignore)
 	world.sent = {}
-	for _, name in { "Hello", "SetMode", "Grab", "Drop", "Feed", "Buy", "BreakOut" } do
+	for _, name in { "Hello", "SetMode", "Grab", "Drop", "Feed", "Buy", "BreakOut", "Purchase", "Wear" } do
 		world.instances.eventOf(world.Remotes.get(name), "OnServerEvent"):Connect(function() world.sent[name] = (world.sent[name] or 0) + 1 end)
 	end
 end

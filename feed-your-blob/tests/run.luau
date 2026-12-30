@@ -17,6 +17,30 @@ function expect.equal(got: any, want: any, note: string?)
 		error(`{note or "values differ"}: expected {show(want)}, got {show(got)}`, 2)
 	end
 end
+-- Two tables with the same things in them.
+function expect.same(got: any, want: any, note: string?)
+	local function same(a: any, b: any): boolean
+		if type(a) ~= "table" or type(b) ~= "table" then
+			return a == b
+		end
+		for key, value in a do
+			if not same(value, b[key]) then
+				return false
+			end
+		end
+		for key in b do
+			if a[key] == nil then
+				return false
+			end
+		end
+		return true
+	end
+	if not same(got, want) then
+		local serde = require("@lune/serde")
+		error(`{note or "tables differ"}: expected {serde.encode("json", want)}, got {serde.encode("json", got)}`, 2)
+	end
+end
+
 function expect.near(got: number, want: number, tolerance: number?, note: string?)
 	if math.abs(got - want) > (tolerance or 1e-6) then
 		error(`{note or "numbers differ"}: expected {want} (+/-{tolerance or 1e-6}), got {got}`, 2)

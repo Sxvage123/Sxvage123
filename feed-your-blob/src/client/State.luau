@@ -19,8 +19,22 @@ export type Me = {
 	Book: { [string]: number },
 	-- What was earned before this visit.
 	Away: { Coins: number, Seconds: number, Full: boolean }?,
+	-- Game passes. Missing means Roblox did not answer yet.
+	Owned: { [string]: boolean },
+	-- Paid for and not used yet.
+	Owed: { [string]: number },
+	Wear: { [string]: string },
 }
-export type Pen = { UserId: number, Name: string, Growth: number?, Form: string?, Trophies: number?, Level: number? }
+export type Pen = {
+	UserId: number,
+	Name: string,
+	Growth: number?,
+	Form: string?,
+	Trophies: number?,
+	Level: number?,
+	Hat: string?,
+	Skin: string?,
+}
 
 local State = {}
 
@@ -37,12 +51,16 @@ State.noise = 0
 -- Pots that were knocked over, and which way they fell.
 State.pots = {} :: { [number]: Vector3 }
 
+-- When the giant can be woken for Robux again, in server time.
+State.wakeReadyAt = 0
+
 State.meChanged = Signal.new()
 State.penChanged = Signal.new() -- (pen)
 State.foodChanged = Signal.new() -- (spot)
 State.carryChanged = Signal.new() -- (pen, countBefore)
 State.fed = Signal.new() -- (pen, foods, growthBefore, growthAfter)
 State.brokeOut = Signal.new() -- (pen, form, growth)
+State.bought = Signal.new() -- (item, waiting)
 State.refused = Signal.new() -- (request, reason, spot)
 State.giantChanged = Signal.new() -- (phaseBefore)
 State.noiseChanged = Signal.new()
@@ -122,6 +140,12 @@ function State.start()
 	end)
 	on("Caught", function(pen, foods)
 		State.caught:fire(pen, foods)
+	end)
+	on("Bought", function(item, waiting)
+		State.bought:fire(item, waiting)
+	end)
+	on("WakeReady", function(at)
+		State.wakeReadyAt = at
 	end)
 	on("Refused", function(request, reason, spot)
 		State.refused:fire(request, reason, spot)

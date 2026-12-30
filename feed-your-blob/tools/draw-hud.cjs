@@ -35,7 +35,7 @@ function html(shot, pictures) {
       const align = { Left: 'flex-start', Center: 'center', Right: 'flex-end' }[o.Align];
       style += `justify-content:${align};`;
       const stroke = edge ? `-webkit-text-stroke:${edge.Thickness * 2}px ${rgba(edge.Color)};paint-order:stroke fill;` : '';
-      inside = `<span data-name="${o.Name}" style="font-size:${o.TextSize}px;color:${rgba(o.TextColor, o.TextOpacity)};${stroke}">${o.Text}</span>`;
+      inside = `<span data-name="${o.Name}" style="font-size:${o.TextSize}px;color:${rgba(o.TextColor, o.TextOpacity)};${stroke}">${o.Text.replaceAll('\uE002', '⬢')}</span>`; // Roblox's fonts draw the Robux symbol there
     }
     if (o.Picture && pictures[o.Picture]) inside = `<img src="${pictures[o.Picture]}" style="width:100%;height:100%;object-fit:contain;${o.Dark ? 'filter:brightness(0.12)' : ''}">`;
     return `<div class="o" style="${style}">${inside}</div>`;

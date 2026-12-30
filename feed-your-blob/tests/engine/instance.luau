@@ -635,6 +635,10 @@ function InstanceEngine.new(world: any)
 			state.name = tostring(value)
 			return
 		end
+		if state.className == "MarketplaceService" and key == "ProcessReceipt" then
+			state.processReceipt = value
+			return
+		end
 		local info = propertyInfo(state.className, key)
 		if not info then
 			error(`{key} is not a valid member of {state.className} "{methods.GetFullName(self)}"`, 2)

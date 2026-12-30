@@ -11,6 +11,14 @@ local Ui = require(script.Parent.Ui)
 local Messages = {}
 
 local SHOW_SECONDS = 2.4
+local PURCHASE_REFUSED: { [string]: string } = {
+	NotSaving = "Shop is closed in practice mode",
+	Owned = "You already have this!",
+	Awake = "He is already awake!",
+	Lullaby = "Shh! He is fast asleep",
+	Cooldown = "He was just woken up!",
+	NobodyIn = "Nobody is in the kitchen!",
+}
 
 -- The words for one refused action, or nothing when the player does not need to know. Someone else
 -- being faster, or a hiccup in the connection, just quietly puts things back. For "Poor", `spot` is
@@ -31,8 +39,18 @@ function Messages.forRefusal(request: string, reason: string, spot: number?): st
 		return "Go to your blob first!"
 	elseif reason == "HandsFull" then
 		return "Feed your blob first!"
+	elseif request == "Purchase" then
+		return PURCHASE_REFUSED[reason]
 	end
 	return nil
+end
+
+-- Something paid with Robux arrived.
+function Messages.forBought(item: string, isWaiting: boolean): string
+	if not isWaiting then
+		return "Thank you! Have fun!"
+	end
+	return if item == "Lullaby" then "Your lullaby is next!" else "Saved! He wakes up soon"
 end
 
 function Messages.forSaving(status: any, problem: any): string?
@@ -80,6 +98,7 @@ function Messages.new(parent: Instance)
 	local view = {}
 	local latest = 0
 	local waiting: { string } = {}
+	local isOver = false
 
 	-- With a window open, messages cover its title instead of floating over what is inside. What was
 	-- said before is old news by then.
@@ -88,11 +107,12 @@ function Messages.new(parent: Instance)
 		pop.Position = if y
 			then UDim2.new(0.5, 0, 0, (y - holder.Position.Y.Offset) / scale.Scale - 18)
 			else UDim2.new(0.5, 0, 0, 42)
-		if y then
+		if y and not isOver then
 			latest += 1
 			table.clear(waiting)
 			pop.Visible = false
 		end
+		isOver = y ~= nil
 	end
 
 	function view.place(layout: any)

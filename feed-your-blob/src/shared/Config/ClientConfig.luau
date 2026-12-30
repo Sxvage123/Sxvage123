@@ -59,6 +59,9 @@ return {
 		GulpSeconds = 0.35,
 		GulpAmount = 0.16,
 		AnimateDistance = 160,
+		PropellerSpeed = 7,
+		-- Trips around the color wheel per second.
+		RainbowSpeed = 0.12,
 	},
 
 	Giant = {
@@ -313,6 +316,10 @@ return {
 	-- how much of it must fit.
 	Pictures = {
 		Blob = { Models = { "Blob" }, LookAt = Vector3.new(0, 5.6, 0), Half = 6.6, From = Vector3.new(0.35, 0.22, -1) },
+		-- With room for a hat on top of the flames.
+		Style = { Models = { "Blob" }, LookAt = Vector3.new(0, 8.1, 0), Half = 9.3, From = Vector3.new(0.35, 0.22, -1) },
+		Giant = { Models = { "GiantHead" }, LookAt = Vector3.new(0, 25, -8), Half = 29, From = Vector3.new(0.25, 0.1, -1) },
+		PartyHat = { Models = { "Hat_Party" }, LookAt = Vector3.new(0.2, 11, 0), Half = 4.1, From = Vector3.new(0.3, 0.25, -1) },
 		Slippers = { Models = { "Slippers" }, LookAt = Vector3.new(0, 1.2, 0), Half = 3, From = Vector3.new(0.7, 0.6, -1) },
 		Pen = { Models = {}, LookAt = Vector3.new(0, 0, 0), Half = 15, From = Vector3.new(0.12, 0.62, -1) },
 	},
@@ -325,6 +332,8 @@ return {
 
 	-- How long to believe our own guess before asking what the server says.
 	PredictionSeconds = 3,
+	-- Roblox's own purchase window takes about this long to open.
+	PurchaseSeconds = 1.5,
 
 	Colors = {
 		Ink = { 43, 33, 64 },

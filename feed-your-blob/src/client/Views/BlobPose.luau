@@ -31,4 +31,9 @@ function BlobPose.mouth(pen: number, growth: number): Vector3
 	return BlobPose.place(pen) * Vector3.new(0, height * 0.28, -height * 0.4)
 end
 
+-- The rainbow skin's color at this moment, the same for everyone who looks.
+function BlobPose.rainbow(now: number): Color3
+	return Color3.fromHSV(now * ClientConfig.Blob.RainbowSpeed % 1, 0.55, 1)
+end
+
 return BlobPose

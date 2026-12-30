@@ -14,7 +14,7 @@ local OUT = "build/snapshots"
 fs.writeDir(OUT)
 
 local function start()
-	local world = World.new():boot()
+	local world = World.new({ shop = true }):boot()
 	local function load(at)
 		return world:asServer(function()
 			return world:requireModule(at)
@@ -57,6 +57,10 @@ local function give(world, player, changes)
 			data.Upgrades = { CarrySlots = changes.Upgrades[1], SoftShoes = changes.Upgrades[2], BiggerPen = changes.Upgrades[3] }
 		end
 		data.Upgrades.BiggerPen = changes.Level or data.Upgrades.BiggerPen
+		for _, item in changes.Owned or {} do
+			world.Actors.get(player).Owned[item] = true
+		end
+		data.Wear = { Hat = changes.Hat or data.Wear.Hat, Skin = changes.Skin or data.Wear.Skin }
 		world.Broadcast.pen(world.Actors.get(player))
 		world.Broadcast.me(player)
 	end)
@@ -88,7 +92,7 @@ local function rememberPicture(frame, key)
 	end
 	local parts = {}
 	for _, part in frame:GetDescendants() do
-		if part:IsA("BasePart") then
+		if part:IsA("BasePart") and part.Transparency < 1 then
 			table.insert(parts, {
 				Model = part.Parent.Name, Part = part.Name, Visual = true, Color = color(part.Color),
 				Size = { part.Size.X, part.Size.Y, part.Size.Z }, CFrame = { part.CFrame:GetComponents() },
@@ -475,6 +479,34 @@ window("win_breakout_laptop", "SmallTablet", { Give = BIG, Press = { "Main" } })
 window("win_away_smallphone", "SmallPhone", { Give = MIDDLE, Away = { Coins = 54_000, Seconds = 7200, Full = true } })
 window("win_away_console", "Console", { Give = RICH, Away = { Coins = 28_800_000, Seconds = 9000, Full = false } })
 window("win_menu_laptop", "Laptop", { Give = MIDDLE, From = Vector3.new(4, 0, 84), LookAt = Vector3.new(0, 20, 0) })
+local STYLES = { "StarterPack", "ChefHat", "Sprinkles" }
+window("win_shop_smallphone", "SmallPhone", { Give = MIDDLE, Press = { "OpenShop" } })
+window("win_shop_phone", "Phone", { Give = { Coins = 30, Growth = 20, Owned = { "MoreSlots" } }, Press = { "OpenShop" } })
+window("win_shop_console", "Console", { Give = RICH, Press = { "OpenShop" } })
+window("win_shop_laptop", "Laptop", { Give = { Growth = 420, Form = "Fire", Owned = STYLES, Hat = "PartyHat" }, Press = { "OpenShop", "TabStyles" } })
+window("win_style_smallphone", "SmallPhone", { Give = { Growth = 1300, Form = "Frost", Owned = STYLES, Hat = "ChefHat", Skin = "Sprinkles" }, Press = { "OpenShop", "TabStyles" } })
+window("win_style_phone", "Phone", { Give = { Growth = 60 }, Press = { "OpenShop", "TabStyles" } })
+-- Every hat on every form, in the yard. Each picture has three dressed blobs.
+local ALL_STYLES = { "StarterPack", "ChefHat", "PropellerCap", "Sunglasses", "Sprinkles", "Rainbow" }
+local HATS = { "PartyHat", "ChefHat", "PropellerCap", "Sunglasses" }
+for index, hat in HATS do
+	Scenes[`hats_{index}`] = function()
+		local world = start()
+		local player
+		for place, form in { "Plain", "Toxic", "Fire", "Frost", "Gold", "Plain" } do
+			local friend = world:join({ name = form, runClient = place == 6 })
+			world:step(0.6)
+			give(world, friend, { Growth = 700, Form = form, Owned = ALL_STYLES, Hat = hat, Skin = if place == 6 then "Rainbow" elseif place == index then "Sprinkles" else "" })
+			player = friend
+		end
+		world:step(3)
+		local side = if index % 2 == 0 then 1 else -1
+		local at = Vector3.new(side * 66, 8, 176)
+		stand(world, player, Vector3.new(0, 0, 122), at)
+		world:step(0.5)
+		write(world, player, `hats_{index}`, { From = Vector3.new(-side * 6, 24, 116), At = at })
+	end
+end
 -- The show, moment by moment, through the owner's camera.
 for index, moment in { 0.9, 1.5, 2.2, 3.1, 4.05, 4.6 } do
 	window(`show_{index}`, if index % 2 == 0 then "Phone" else "Laptop", {

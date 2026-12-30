@@ -24,11 +24,14 @@ Actions.refused = Signal.new() -- (request, reason, spot) worth telling the play
 
 Actions.bought = Signal.new() -- (upgrade) the server agreed
 Actions.buyingChanged = Signal.new()
+Actions.askingChanged = Signal.new()
 
 local pending: { Pending } = {}
 -- Upgrades we asked for, and the level each should become.
 local buying: { [string]: number } = {}
 local breaking = false
+-- The shop item that Roblox's window is opening for.
+local asking = nil :: string?
 local feedAt = nil :: number?
 local MODE_GAP_SECONDS = 0.12
 local modeSent, modeQueued = "Walk", false
@@ -178,6 +181,28 @@ function Actions.breakOut()
 	task.delay(ClientConfig.PredictionSeconds, function()
 		breaking = false
 	end)
+end
+
+-- Asks for Roblox's own window to buy something. Pressing again in the meantime does nothing.
+function Actions.purchase(item: string)
+	if asking then
+		return
+	end
+	asking = item
+	Remotes.get("Purchase"):FireServer(item)
+	Actions.askingChanged:fire()
+	task.delay(ClientConfig.PurchaseSeconds, function()
+		asking = nil
+		Actions.askingChanged:fire()
+	end)
+end
+
+function Actions.isAsking(item: string): boolean
+	return asking == item
+end
+
+function Actions.wear(look: string, on: boolean)
+	Remotes.get("Wear"):FireServer(look, on)
 end
 
 function Actions.drop()

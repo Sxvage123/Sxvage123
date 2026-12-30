@@ -12,6 +12,7 @@ local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local LayoutConfig = require(ReplicatedStorage.Shared.Config.LayoutConfig)
 local PenService = require(script.Parent.PenService)
 local PlayerData = require(script.Parent.Parent.Data)
+local Shop = require(ReplicatedStorage.Shared.Logic.Shop)
 local Signal = require(ReplicatedStorage.Shared.Signal)
 
 local CarryService = {}
@@ -67,7 +68,7 @@ function CarryService.grab(actor: Actors.Actor, spot: any): string?
 	if not Economy.isRoomUnlocked(place.Room, Economy.sizeFor(data.Blob.Growth)) then
 		return "Locked"
 	end
-	if #actor.Carry >= Economy.carrySlots(data.Upgrades.CarrySlots, 0) then
+	if #actor.Carry >= Economy.carrySlots(data.Upgrades.CarrySlots, Shop.extraSlots(actor.Owned)) then
 		return "Full"
 	end
 	local limits = GameConfig.Carry

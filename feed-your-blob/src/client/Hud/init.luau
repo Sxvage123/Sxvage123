@@ -20,6 +20,8 @@ local Interaction = require(script.Parent.Interaction)
 local LayoutConfig = require(ReplicatedStorage.Shared.Config.LayoutConfig)
 local Menu = require(script.Menu)
 local Messages = require(script.Messages)
+local Shop = require(ReplicatedStorage.Shared.Logic.Shop)
+local ShopWindow = require(script.Windows.ShopWindow)
 local Slots = require(script.Slots)
 local State = require(script.Parent.State)
 local TopBar = require(script.TopBar)
@@ -40,7 +42,7 @@ end
 
 -- What the U and B keys and the menu buttons do. While the hand is coming, a window closes again at once.
 function Hud.toggle(window: string)
-	if not BreakOutView.isWatching() then
+	if not BreakOutView.isWatching() and (window ~= "Shop" or Shop.isOpen()) then
 		windows.toggle(window)
 	end
 end
@@ -111,6 +113,7 @@ function Hud.start()
 	windows = Windows.new(screen, {
 		Upgrades = Upgrades.build,
 		Book = Book.build,
+		Shop = ShopWindow.build,
 		BreakOut = function(parent)
 			return BreakOut.build(parent, close)
 		end,
@@ -157,6 +160,11 @@ function Hud.start()
 	Actions.buyingChanged:connect(function()
 		topBar.tick()
 		windows.tick()
+	end)
+
+	Actions.askingChanged:connect(windows.tick)
+	State.bought:connect(function(item: string, isWaiting: boolean)
+		messages.pop(Messages.forBought(item, isWaiting))
 	end)
 
 	local sizeBefore: number?

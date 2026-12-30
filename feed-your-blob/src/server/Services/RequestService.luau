@@ -9,6 +9,7 @@ local Broadcast = require(script.Parent.Broadcast)
 local CarryService = require(script.Parent.CarryService)
 local FoodService = require(script.Parent.FoodService)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local ShopService = require(script.Parent.ShopService)
 local UpgradeService = require(script.Parent.UpgradeService)
 
 local RequestService = {}
@@ -55,6 +56,13 @@ function RequestService.start()
 			Broadcast.refused(actor.Player, "Buy", reason)
 		end
 	end)
+	listen("Purchase", function(actor, item)
+		local reason = ShopService.ask(actor, item)
+		if reason then
+			Broadcast.refused(actor.Player, "Purchase", reason)
+		end
+	end)
+	listen("Wear", ShopService.wear)
 	listen("BreakOut", function(actor)
 		local reason = BlobService.breakOut(actor)
 		if reason then

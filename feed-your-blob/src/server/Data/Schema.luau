@@ -20,6 +20,12 @@ export type Data = {
 	LastSeen: number,
 	-- IDs of Robux purchases already given, newest last.
 	Receipts: { string },
+	-- Paid with Robux and not used yet, such as { Lullaby = 1 }.
+	Owed: { [string]: number },
+	-- Things given once in a lifetime, such as { StarterPack = 1 }.
+	Given: { [string]: number },
+	-- What the blob wears. "" is nothing. Never about the player's avatar.
+	Wear: { Hat: string, Skin: string },
 }
 
 type Rule = {
@@ -60,6 +66,11 @@ local function isText(value: any): boolean
 	return type(value) == "string" and #value > 0 and #value <= 100
 end
 
+local function isChoice(value: any): boolean
+	return type(value) == "string" and #value <= 40
+end
+
+local CHOICE: Rule = { default = "", check = isChoice }
 local AMOUNT: Rule = { default = 0, check = isAmount }
 local WHOLE: Rule = { default = 0, check = isWhole }
 
@@ -81,6 +92,9 @@ local RULES: Rule = {
 		Tutorial = WHOLE,
 		LastSeen = AMOUNT,
 		Receipts = { default = nil, each = isText, list = true },
+		Owed = { default = nil, each = isWhole },
+		Given = { default = nil, each = isWhole },
+		Wear = { default = nil, fields = { Hat = CHOICE, Skin = CHOICE } },
 	},
 }
 

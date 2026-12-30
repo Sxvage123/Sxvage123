@@ -117,6 +117,22 @@ return {
 	GiantForearm = {
 		Forearm = { Size = { 9.9619, 9.9619, 10 }, Offset = { -0, 0, 0 }, Center = { 0, 0, -5 } },
 	},
+	Hat_Party = {
+		Hat = { Size = { 5.8478, 7.1791, 5.8335 }, Offset = { -0, 0, 0 }, Center = { -0.0125, 10.9954, 0.0084 } },
+	},
+	Hat_Chef = {
+		Hat = { Size = { 6.7083, 6.0581, 6.7672 }, Offset = { -0, 0, 0 }, Center = { -0.3128, 10.6654, 0.2093 } },
+	},
+	Hat_Propeller = {
+		Hat = { Size = { 5.3975, 4.8179, 6.7436 }, Offset = { -0, 0, 0 }, Center = { -0.0292, 10.0306, -0.6565 } },
+		Propeller = { Size = { 5.0177, 0.7584, 0.875 }, Offset = { -0.4171, 11.9184, 0.279 }, Center = { 0.0007, 0.0205, 0 } },
+	},
+	Hat_Sunglasses = {
+		Hat = { Size = { 8.8798, 3.3821, 7.4921 }, Offset = { -0, 0, 0 }, Center = { 0, 5.684, -2.0435 } },
+	},
+	Skin_Sprinkles = {
+		Skin = { Size = { 12.8722, 8.9393, 12.1977 }, Offset = { -0, 0, 0 }, Center = { 0.0494, 5.0199, -0.0607 } },
+	},
 	Kitchen_Floor = {
 		Floor = { Size = { 272, 4.27, 213.2 }, Offset = { -0, -4, 0.6 }, Center = { 0, 2.135, 0 } },
 	},

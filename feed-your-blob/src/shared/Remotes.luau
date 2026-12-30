@@ -12,6 +12,8 @@ local NAMES = {
 	"Feed", -- () feeds everything carried
 	"Buy", -- (upgrade, level) the level it should become, so pressing twice never buys twice
 	"BreakOut", -- () only a full-grown blob can
+	"Purchase", -- (item) opens Roblox's own window to buy it
+	"Wear", -- (look, on) puts something on their blob, or takes it off
 	-- server tells
 	"Me", -- (state) only to its owner
 	"Pen", -- (pen, state or nil) who has which pen, and their blob
@@ -25,6 +27,8 @@ local NAMES = {
 	"Slam", -- (circle, hitAt) a hand is coming; hitAt is server time
 	"Caught", -- (pen, foods) someone was caught and lost these
 	"Pot", -- (pot, way it fell or nil) nil means it stands again
+	"Bought", -- (item, waiting) a Robux purchase arrived; waiting means it is kept for later
+	"WakeReady", -- (time) when the giant can be woken for Robux again, in server time
 	"Refused", -- (request, reason, spot) only to whoever asked
 }
 

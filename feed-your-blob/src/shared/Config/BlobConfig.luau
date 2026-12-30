@@ -19,11 +19,12 @@ return {
 	FormFromSize = 5,
 
 	-- Order breaks ties: the later, rarer form wins. `Color` tints the body; `AddOn` is the extra model.
+	-- `HatUp` is how much higher a hat sits on a 10 stud blob, on top of the flames or crystals.
 	Forms = {
 		{ Id = "Plain", Name = "Plain Blob", IncomeMultiplier = 1, Color = { 126, 217, 87 } },
-		{ Id = "Toxic", Name = "Toxic Blob", IncomeMultiplier = 1.1, Color = { 157, 78, 221 }, AddOn = "ToxicGoo" },
-		{ Id = "Fire", Name = "Fire Blob", IncomeMultiplier = 1.25, Color = { 255, 107, 53 }, AddOn = "FireHair" },
-		{ Id = "Frost", Name = "Frost Blob", IncomeMultiplier = 1.5, Color = { 116, 211, 255 }, AddOn = "FrostCrystals" },
-		{ Id = "Gold", Name = "Gold Blob", IncomeMultiplier = 2, Color = { 255, 201, 60 }, AddOn = "GoldCrown" },
+		{ Id = "Toxic", Name = "Toxic Blob", IncomeMultiplier = 1.1, Color = { 157, 78, 221 }, AddOn = "ToxicGoo", HatUp = 0.5 },
+		{ Id = "Fire", Name = "Fire Blob", IncomeMultiplier = 1.25, Color = { 255, 107, 53 }, AddOn = "FireHair", HatUp = 3.1 },
+		{ Id = "Frost", Name = "Frost Blob", IncomeMultiplier = 1.5, Color = { 116, 211, 255 }, AddOn = "FrostCrystals", HatUp = 2.7 },
+		{ Id = "Gold", Name = "Gold Blob", IncomeMultiplier = 2, Color = { 255, 201, 60 }, AddOn = "GoldCrown", HatUp = 2.2 },
 	},
 }

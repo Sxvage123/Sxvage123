@@ -667,15 +667,33 @@ function World.buildServices(self: any)
 	}
 
 	-- Marketplace ------------------------------------------------------------------------------
-	self.ownedPasses = {}
+	-- `options.account` is what Roblox itself remembers, shared by all servers: who owns which pass,
+	-- and payments that nobody confirmed yet.
+	self.account = self.options.account or { passes = {}, unpaid = {} }
+	self.passAnswers = {}
 	self.prompts = {}
+	self.prices = {}
 	methods.MarketplaceService = {
 		UserOwnsGamePassAsync = function(_, userId, passId)
 			self.task.wait(0.05)
 			if self.marketFailure then
 				error("HTTP 500 (Internal Server Error)", 0)
 			end
-			return (self.ownedPasses[userId] or {})[passId] == true
+			assert(type(passId) == "number" and passId > 0, "there is no such pass")
+			-- Like the real one, it remembers its first answer for as long as the server lives.
+			local key = `{userId}/{passId}`
+			if self.passAnswers[key] == nil then
+				self.passAnswers[key] = (self.account.passes[userId] or {})[passId] == true
+			end
+			return self.passAnswers[key]
+		end,
+		GetProductInfoAsync = function(_, id, kind)
+			self.task.wait(0.05)
+			if self.marketFailure then
+				error("HTTP 500 (Internal Server Error)", 0)
+			end
+			assert(tostring(kind) == "Enum.InfoType.GamePass" or tostring(kind) == "Enum.InfoType.Product", "wrong kind of item")
+			return { Name = `Item {id}`, PriceInRobux = self.prices[id], IsForSale = true }
 		end,
 		PromptGamePassPurchase = function(_, player, passId)
 			table.insert(self.prompts, { player = player, pass = passId })
@@ -815,6 +833,17 @@ function World.buildEnvironment(self: any)
 		Instance = { new = engine.publicNew },
 		Content = self.content,
 		Random = Random,
+		-- Lune's own Color3 cannot do this one.
+		Color3 = setmetatable({
+			fromHSV = function(hue: number, saturation: number, value: number)
+				assert(hue >= 0 and hue <= 1 and saturation >= 0 and saturation <= 1 and value >= 0 and value <= 1, "HSV goes from 0 to 1")
+				local function part(n: number): number
+					local k = (n + hue * 6) % 6
+					return value - value * saturation * math.max(0, math.min(k, 4 - k, 1))
+				end
+				return roblox.Color3.new(part(5), part(3), part(1))
+			end,
+		}, { __index = roblox.Color3 }),
 		TweenInfo = {
 			new = function(seconds: number?, style: any?, direction: any?, repeats: number?, reverses: boolean?, delay: number?)
 				assert(style == nil or tostring(style):find("^Enum%.EasingStyle%."), "TweenInfo.new wants an EasingStyle second")
@@ -932,6 +961,15 @@ function World.boot(self: any, skipScripts: boolean?)
 	self.shared = self:mount("src/shared", self:service("ReplicatedStorage"), "Shared")
 	self.server = self:mount("src/server", self:service("ServerScriptService"), "Server")
 	self.client = self:mount("src/client", self:service("StarterPlayer"), "Client")
+	if self.options.shop then
+		-- The numbers that the game's owner pastes in: 101, 102 and so on, in order.
+		local config = self.instances.data[self.shared.Config.ShopConfig]
+		local id = 100
+		config.source = config.source:gsub("RobloxId = 0", function()
+			id += 1
+			return `RobloxId = {id}`
+		end)
+	end
 	if not skipScripts then
 		self:runScripts(self.server, "Script", self.serverContext)
 	end
@@ -1051,7 +1089,7 @@ function World.join(self: any, options: any?): any
 	local context = { name = data[player].name, player = player, isServer = false, modules = {} }
 	self.clients[player] = { context = context, options = options, received = {}, screen = Gui.Screens[options.screen or "Desktop"] }
 	if options.passes then
-		self.ownedPasses[data[player].props.UserId] = options.passes
+		self.account.passes[data[player].props.UserId] = options.passes
 	end
 	engine.asHarness(function()
 		player.Parent = self:service("Players")
@@ -1064,6 +1102,11 @@ function World.join(self: any, options: any?): any
 		return player -- kicked while joining
 	end
 	self:spawnCharacter(player)
+	for _, receipt in table.clone(self.account.unpaid) do
+		if receipt.PlayerId == player.UserId then
+			self:deliver(receipt)
+		end
+	end
 	if options.runClient then
 		self:runScripts(self.client, "LocalScript", context)
 		self:setScreen(player, options.screen or "Desktop")
@@ -1089,6 +1132,38 @@ function World.leave(self: any, player: any)
 		player:Destroy()
 	end)
 	self.clients[player] = nil
+end
+
+-- Buying, the way Roblox does it. The player pressed "Buy" in Roblox's own window.
+function World.buyPass(self: any, player: any, passId: number)
+	local passes = self.account.passes
+	passes[player.UserId] = passes[player.UserId] or {}
+	passes[player.UserId][passId] = true
+	self.instances.eventOf(self:service("MarketplaceService"), "PromptGamePassPurchaseFinished"):fire(player, passId, true)
+end
+
+-- The money is gone now. Roblox keeps asking until the game says "granted".
+function World.buyProduct(self: any, player: any, productId: number): any
+	self.account.count = (self.account.count or 0) + 1
+	local receipt = { PlayerId = player.UserId, ProductId = productId, PurchaseId = `receipt-{self.account.count}`, CurrencySpent = 35, PlaceIdWherePurchased = 1 }
+	table.insert(self.account.unpaid, receipt)
+	self:deliver(receipt)
+	return receipt
+end
+
+function World.deliver(self: any, receipt: any)
+	local before = self.scheduler.current
+	self.scheduler.current = self.serverContext
+	self.task.spawn(function()
+		local answer = self.instances.data[self:service("MarketplaceService")].processReceipt(table.freeze(table.clone(receipt)))
+		assert(tostring(answer):find("^Enum%.ProductPurchaseDecision%."), "ProcessReceipt must return a decision")
+		receipt.Answer = answer.Name
+		local index = table.find(self.account.unpaid, receipt)
+		if index and answer.Name == "PurchaseGranted" then
+			table.remove(self.account.unpaid, index)
+		end
+	end)
+	self.scheduler.current = before
 end
 
 -- Runs shutdown handlers like a closing server (each gets up to 30 seconds).

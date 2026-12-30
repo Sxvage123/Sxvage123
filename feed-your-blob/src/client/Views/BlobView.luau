@@ -1,5 +1,5 @@
 --!strict
--- Every player's blob in its pen: size, form, color, breathing, blinking and gulping.
+-- Every player's blob in its pen: size, form, color, hat, breathing, blinking and gulping.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
@@ -12,6 +12,7 @@ local LayoutConfig = require(ReplicatedStorage.Shared.Config.LayoutConfig)
 local Models = require(ReplicatedStorage.Shared.Models)
 local Pool = require(script.Parent.Pool)
 local Rig = require(ReplicatedStorage.Shared.Models.Rig)
+local Shop = require(ReplicatedStorage.Shared.Logic.Shop)
 local State = require(script.Parent.Parent.State)
 
 local BlobView = {}
@@ -19,12 +20,15 @@ local BlobView = {}
 local Settings, Drop = ClientConfig.Blob, ClientConfig.BreakOut
 local random = Random.new()
 
+-- Something on the body: the flames of its form, a hat, a skin. `Up` lifts it, on a 10 stud blob.
+type Extra = { Name: string, Rig: Rig.Rig?, Up: number }
 type Blob = {
 	Growth: number,
 	Form: string,
+	Hat: string?,
+	Skin: string?,
 	Body: Rig.Rig?,
-	AddOn: Rig.Rig?,
-	AddOnName: string?,
+	Extras: { [string]: Extra },
 	Height: number,
 	GulpAt: number,
 	BlinkAt: number,
@@ -34,7 +38,7 @@ local blobs: { [number]: Blob } = {}
 -- Pens where a new blob is about to drop in, and when.
 local arrivals: { [number]: number } = {}
 
-export type Taken = { Body: Rig.Rig, AddOn: Rig.Rig?, AddOnName: string?, Height: number }
+export type Taken = { Body: Rig.Rig, Extras: { [string]: Extra }, Height: number }
 
 local forms = {}
 for _, form in BlobConfig.Forms do
@@ -46,26 +50,57 @@ local function modelHeight(): number
 	return if info and info.Body then info.Body.Size.Y else 10
 end
 
-local function dress(blob: Blob)
-	local form = forms[blob.Form] or forms.Plain
-	if blob.Body then
-		blob.Body:tint(Color3.fromRGB(form.Color[1], form.Color[2], form.Color[3]))
+local function giveBackExtras(extras: { [string]: Extra })
+	for _, extra in extras do
+		if extra.Rig then
+			Pool.giveBack(extra.Name, extra.Rig)
+		end
 	end
-	local wanted = form.AddOn
-	if blob.AddOnName == wanted then
+end
+
+local function putOn(blob: Blob, slot: string, model: string?, up: number)
+	local before = blob.Extras[slot]
+	if before and before.Name == model then
+		before.Up = up
 		return
 	end
-	if blob.AddOn and blob.AddOnName then
-		Pool.giveBack(blob.AddOnName, blob.AddOn)
+	blob.Extras[slot] = nil
+	if before then
+		giveBackExtras({ before })
 	end
-	blob.AddOn, blob.AddOnName = nil, wanted
-	if wanted then
-		Pool.borrow(wanted, function()
-			return blob.AddOnName == wanted and blob.Body ~= nil
+	if model then
+		local extra: Extra = { Name = model, Rig = nil, Up = up }
+		blob.Extras[slot] = extra
+		Pool.borrow(model, function()
+			return blob.Extras[slot] == extra
 		end, function(rig)
-			blob.AddOn = rig
+			extra.Rig = rig
 			rig.Model.Parent = Pool.folder()
 		end)
+	end
+end
+
+local function dress(blob: Blob)
+	local form = forms[blob.Form] or forms.Plain
+	local hat, skin = Shop.look(blob.Hat), Shop.look(blob.Skin)
+	if blob.Body then
+		local color = if skin and skin.Color then skin.Color else form.Color
+		blob.Body:tint(Color3.fromRGB(color[1], color[2], color[3]))
+	end
+	putOn(blob, "Form", form.AddOn, 0)
+	putOn(blob, "Hat", hat and hat.Model, if hat and hat.Face then 0 else form.HatUp or 0)
+	putOn(blob, "Skin", skin and skin.Model, 0)
+end
+
+local function placeExtras(extras: { [string]: Extra }, at: CFrame, scale: number, stretch: Vector3)
+	for _, extra in extras do
+		local rig = extra.Rig
+		if rig then
+			if rig.Parts.Propeller then
+				rig.Turns.Propeller = CFrame.Angles(0, os.clock() * Settings.PropellerSpeed, 0)
+			end
+			rig:place(at * CFrame.new(0, extra.Up * scale * stretch.Y, 0), scale, stretch)
+		end
 	end
 end
 
@@ -78,10 +113,8 @@ local function remove(pen: number)
 			Pool.giveBack("Blob", blob.Body)
 			blob.Body = nil
 		end
-		if blob.AddOn and blob.AddOnName then
-			Pool.giveBack(blob.AddOnName, blob.AddOn)
-		end
-		blob.AddOn, blob.AddOnName = nil, nil
+		giveBackExtras(blob.Extras)
+		blob.Extras = {}
 	end
 end
 
@@ -97,9 +130,10 @@ local function refresh(pen: number)
 		local made: Blob = {
 			Growth = info.Growth,
 			Form = info.Form or "Plain",
+			Hat = info.Hat,
+			Skin = info.Skin,
 			Body = nil,
-			AddOn = nil,
-			AddOnName = nil,
+			Extras = {},
 			Height = BlobPose.height(info.Growth),
 			GulpAt = -math.huge,
 			BlinkAt = os.clock() + random:NextNumber(Settings.BlinkEveryMin, Settings.BlinkEveryMax),
@@ -116,6 +150,7 @@ local function refresh(pen: number)
 		return
 	end
 	blob.Growth, blob.Form = info.Growth, info.Form or "Plain"
+	blob.Hat, blob.Skin = info.Hat, info.Skin
 	dress(blob)
 end
 
@@ -159,10 +194,12 @@ local function animate(pen: number, blob: Blob, now: number, delta: number)
 	end
 	local lidTurn = CFrame.Angles(-math.rad(lids), 0, 0)
 	body.Turns.LidL, body.Turns.LidR = lidTurn, lidTurn
-	body:place(facing, scale, stretch)
-	if blob.AddOn then
-		blob.AddOn:place(facing, scale, stretch)
+	local skin = Shop.look(blob.Skin)
+	if skin and skin.Rainbow then
+		body:tint(BlobPose.rainbow(now))
 	end
+	body:place(facing, scale, stretch)
+	placeExtras(blob.Extras, facing, scale, stretch)
 end
 
 function BlobView.get(pen: number): Blob?
@@ -176,25 +213,21 @@ function BlobView.takeOver(pen: number): Taken?
 		return nil
 	end
 	blobs[pen] = nil
-	local taken = { Body = blob.Body, AddOn = blob.AddOn, AddOnName = blob.AddOnName, Height = blob.Height }
-	-- An add-on that is still being built must not show up later.
-	blob.Body, blob.AddOnName = nil, nil
+	local taken: Taken = { Body = blob.Body, Extras = blob.Extras, Height = blob.Height }
+	-- A hat that is still being built must not show up later.
+	blob.Body, blob.Extras = nil, {}
 	return taken
 end
 
 function BlobView.pose(taken: Taken, at: CFrame, size: number, stretch: Vector3)
 	local scale = taken.Height / modelHeight() * size
 	taken.Body:place(at, scale, stretch)
-	if taken.AddOn then
-		taken.AddOn:place(at, scale, stretch)
-	end
+	placeExtras(taken.Extras, at, scale, stretch)
 end
 
 function BlobView.giveBack(taken: Taken)
 	Pool.giveBack("Blob", taken.Body)
-	if taken.AddOn and taken.AddOnName then
-		Pool.giveBack(taken.AddOnName, taken.AddOn)
-	end
+	giveBackExtras(taken.Extras)
 end
 
 -- The next blob in this pen drops from the sky at this moment.
