@@ -487,6 +487,20 @@ function World.buildServices(self: any)
 		end,
 	}
 
+	-- Lighting ---------------------------------------------------------------------------------
+	-- Roblox does not publish how it places the sun. This one circles east to west over the day and
+	-- leans with the latitude, which is close enough to test code that asks where the sun is.
+	methods.Lighting = {
+		GetSunDirection = function(lighting)
+			if self.sunStuck then
+				return Vector3.yAxis
+			end
+			local turn = 2 * math.pi * lighting.ClockTime / 24
+			local path = CFrame.fromAxisAngle(Vector3.xAxis, math.rad(23.5 - lighting.GeographicLatitude))
+			return path * Vector3.new(math.sin(turn), -math.cos(turn), 0)
+		end,
+	}
+
 	-- Meshes -----------------------------------------------------------------------------------
 	-- Set to "denied" (published game without the setting) or "budget" (phone out of memory).
 	self.meshMode = "ok"

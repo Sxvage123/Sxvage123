@@ -121,15 +121,22 @@ local function write(world, player, name, camera)
 		table.insert(parts, {
 			Model = part.Parent.Name, Part = part.Name, Visual = visuals ~= nil,
 			Size = { part.Size.X, part.Size.Y, part.Size.Z }, Color = color(part.Color),
-			CFrame = { part.CFrame:GetComponents() },
+			CFrame = { part.CFrame:GetComponents() }, Shadow = part.CastShadow,
 		})
+	end
+	local lamps = {}
+	for _, light in mine:GetDescendants() do
+		if light.ClassName == "PointLight" then
+			local at = light.Parent.Parent.CFrame * light.Parent.Position
+			table.insert(lamps, { At = { at.X, at.Y, at.Z }, Range = light.Range, Brightness = light.Brightness, Color = color(light.Color) })
+		end
 	end
 
 	local root = player.Character.HumanoidRootPart
 	local eye = camera and camera.From or (root.CFrame * CFrame.new(3, 7, 17)).Position
 	local at = camera and camera.At or (root.CFrame * CFrame.new(0, 1.5, -6)).Position
 	fs.writeFile(`{OUT}/{name}.json`, serde.encode("json", {
-		Name = name, Screen = screen, Hud = hud, Parts = parts,
+		Name = name, Screen = screen, Hud = hud, Parts = parts, Lamps = lamps,
 		Eye = { eye.X, eye.Y, eye.Z }, LookAt = { at.X, at.Y, at.Z },
 	}))
 	world:assertClean()
@@ -284,6 +291,23 @@ local function giant(name, screen, options)
 		write(world, player, name, camera)
 	end
 end
+-- The room itself, from a player's height.
+local function room(name, screen, from, lookAt, back)
+	local away = (from - lookAt) * Vector3.new(1, 0, 1)
+	giant(name, screen, { From = from, LookAt = lookAt, Eye = from + away.Unit * (back or 13) + Vector3.new(2, 8, 0), Mood = "Asleep" })
+end
+room("room_door", "Laptop", Vector3.new(0, 0, 84), Vector3.new(0, 20, 0))
+room("room_floor", "Phone", Vector3.new(60, 0, 40), Vector3.new(20, 26, -60))
+room("room_west", "Laptop", Vector3.new(20, 0, 70), Vector3.new(-90, 36, 10))
+room("room_ramp", "Phone", Vector3.new(118, 10, 38), Vector3.new(114, 44, -60))
+room("room_counter", "Laptop", Vector3.new(96, 56, -74), Vector3.new(-60, 62, -78))
+room("room_counter_east", "Phone", Vector3.new(-20, 56, -72), Vector3.new(130, 64, -80))
+room("room_fridge", "Laptop", Vector3.new(-66, 56, -77), Vector3.new(-126, 64, -76), 9)
+room("room_drawer", "Phone", Vector3.new(-90, 28, -44), Vector3.new(-96, 34, -100))
+room("room_table", "Laptop", Vector3.new(14, 64, -18), Vector3.new(-60, 76, 20))
+room("room_bridge", "Phone", Vector3.new(20, 58, -52), Vector3.new(10, 72, 20))
+room("room_out", "Laptop", Vector3.new(0, 0, 66), Vector3.new(0, 24, 106))
+room("room_yard", "Phone", Vector3.new(6, 0, 160), Vector3.new(0, 34, 100))
 local HIS_FACE = Vector3.new(-92, 88, 10)
 giant("giant_asleep_door", "Phone", { From = Vector3.new(-6, 0, 78), LookAt = Vector3.new(-92, 48, 10), Eye = Vector3.new(8, 9, 90), Mood = "Asleep" })
 giant("giant_asleep_table", "Laptop", { From = Vector3.new(-30, 64, 6), LookAt = HIS_FACE, Eye = Vector3.new(-10, 73, 3), Mood = "Asleep" })

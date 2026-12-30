@@ -22,6 +22,12 @@
         "FilteringEnabled": true
       }
     },
+    "Lighting": {
+      "$properties": {
+        "LightingStyle": "Soft",
+        "PrioritizeLightingQuality": true
+      }
+    },
     "Players": {
       "$properties": {
         "CharacterAutoLoads": true

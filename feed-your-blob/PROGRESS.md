@@ -15,8 +15,8 @@ Roblox Studio is not available on the build machine, so "tested" means tested in
 | 08 | Controls and HUD | Done, drawn on 6 kinds of screen; not yet tried in Studio | 23 tests with real clients (lag, lost messages, players leaving, over 20 screen sizes), pictures made from the real code, 32 deliberate breaks |
 | 09 | The giant's brain | Done, tuned with pretend players only; real people have not tried it | 31 tests (dodging on every floor with R6 and R15 bodies and lag, liars, leaving mid-slam, whole servers of pretend players), 47 deliberate breaks: 39 caught, 6 more after new tests, 2 were useless code that was deleted |
 | 10 | The giant's body | Done, not yet seen in Studio or on a real phone | Reviewed over 4 rounds of renders, from player height in every room; 13 tests (moods, hand on time with up to 0.4 s of lag, never jumps, blocks fit his body, nothing piles up), 34 deliberate breaks: 28 caught, 5 more after new tests, 1 is caught by the tests of prompt 09 |
-| 11 | Kitchen | Next | |
-| 12 | Props, hiding spots, pens | Queued | |
+| 11 | Kitchen | Done, not yet seen in Studio or on a real phone | 19 pieces, 29,966 triangles. Reviewed over 4 rounds of renders from player height in 12 places; 13 tests measure the real meshes against what players stand on (4,300 places to stand, every wall and side, big avatars, every food spot), 40 deliberate breaks: 37 caught, 2 more after new tests, 1 changed nothing |
+| 12 | Props, hiding spots, pens | Next | |
 | 13 | Progression | Queued | |
 | 14 | Shop | Queued | |
 | 15 | First 5 minutes | Queued | |
@@ -51,7 +51,13 @@ Roblox Studio is not available on the build machine, so "tested" means tested in
 - **The giant's looks:** `art/giant.py` builds him in pieces, `Views/GiantBody` moves them (breathing, face, eyes, arm), `Views/GiantView` does the warning circle, dust and danger. His face for each mood is in `ClientConfig.Giant.Moods`. `GiantBody.plan` picks a side for the arm when something is overhead.
 - He is 34,758 triangles with both arms, on screen whenever you are near the house. Check the frame rate on a real phone. The heaviest single piece is his head (about 5,000).
 - His sleeve can pass through the table top when he reaches the far middle underneath it. It lasts under two seconds.
-- A `Modeled` solid in `LayoutConfig` has its Blender model in the game, so its block is invisible. Prompt 11 should turn the rest of the kitchen into those.
+- A `Modeled` solid in `LayoutConfig` has its Blender model in the game, so its block is invisible.
+- **The kitchen:** `art/kitchen.py` builds it from `LayoutConfig`, so moving something there and running the script moves the art too. `Views/KitchenView` draws it, nearest pieces first. After changing the layout, run `python3 art/kitchen.py` and `tools/check.sh`: spec 11 fails wherever art and collision disagree.
+- **Camera:** Roblox's camera ignores invisible blocks, so `KitchenView` hides a plain solid block (a "core") inside every wall and piece of furniture. The cores are also what slow phones show in the first moments, and what is left if meshes are not allowed.
+- **Light:** `Views/Light` sets a bright warm day from `ClientConfig.Light`, and finds the sun's place by asking Roblox, because the formula is not public. The room has no ceiling, only beams, so sunlight and the camera both have space. Walls cast no shadows.
+- **Changed from DESIGN:** players come in through a cat flap in the giant's front door, climb his ruler to the counter and his cutting board to the table. They enter the fridge through a gnawed hole in its side, because a fridge without a side looked broken.
+- The kitchen and the giant together are about 65,000 triangles in 26 or so pieces, all in view from the door. This is the first thing to check on a cheap phone.
+- **Only Studio can tell:** the exact brightness. If it looks too bright or too dark, change `ClientConfig.Light.Settings`.
 - `Views/Shake` jolts the camera, never the avatar, and is off for people who turned on Reduce Motion.
 - Hiding spots are in `LayoutConfig.Hideouts` (gray boxes until prompt 12). `LayoutConfig.groundUnder`, `walkFrom` and `isCovered` answer where the floor is.
 - Carried food follows in a formation to the sides and low down (`ClientConfig.Carry.Places`), so it never blocks the camera.

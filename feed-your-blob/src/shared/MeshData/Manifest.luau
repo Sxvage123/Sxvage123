@@ -117,4 +117,61 @@ return {
 	GiantForearm = {
 		Forearm = { Size = { 9.9619, 9.9619, 10 }, Offset = { -0, 0, 0 }, Center = { 0, 0, -5 } },
 	},
+	Kitchen_Floor = {
+		Floor = { Size = { 272, 4.27, 213.2 }, Offset = { -0, -4, 0.6 }, Center = { 0, 2.135, 0 } },
+	},
+	Kitchen_WallNorth = {
+		WallNorth = { Size = { 272, 150, 7.6 }, Offset = { -0, 0, -102.2 }, Center = { 0, 75, 0 } },
+	},
+	Kitchen_WallWest = {
+		WallWest = { Size = { 7.6, 150, 200 }, Offset = { -132.2, 0, 0 }, Center = { 0, 75, 0 } },
+	},
+	Kitchen_WallEast = {
+		WallEast = { Size = { 7.6, 150, 200 }, Offset = { 132.2, 0, 0 }, Center = { 0, 75, 0 } },
+	},
+	Kitchen_WallSouth = {
+		WallSouth = { Size = { 272, 150, 7.6 }, Offset = { -0, 0, 102.2 }, Center = { 0, 75, 0 } },
+	},
+	Kitchen_FrontDoor = {
+		FrontDoor = { Size = { 102, 130, 24.2 }, Offset = { -0, 0, 103 }, Center = { 0, 65, 0 } },
+	},
+	Kitchen_Window = {
+		Window = { Size = { 140.08, 65.2, 11.1448 }, Offset = { 36, 76, -99.4276 }, Center = { 0, 32.6, 0 } },
+	},
+	Kitchen_Hills = {
+		Hills = { Size = { 363, 63.9166, 31 }, Offset = { 31.5, 40, -134.5 }, Center = { 0, 31.9583, 0 } },
+	},
+	Kitchen_Counter = {
+		Counter = { Size = { 190, 56, 44.3 }, Offset = { 35, 0, -77.85 }, Center = { 0, 28, -0 } },
+	},
+	Kitchen_Sink = {
+		Sink = { Size = { 34, 41.3523, 43.8 }, Offset = { 48, 34.6, -77.7 }, Center = { 0, 20.6761, -0 } },
+	},
+	Kitchen_Stove = {
+		Stove = { Size = { 38, 50.3221, 38.6 }, Offset = { 87, 6, -74.7 }, Center = { 0, 25.161, -0 } },
+	},
+	Kitchen_Fridge = {
+		Fridge = { Size = { 70, 122, 69 }, Offset = { -95, 0, -65.5 }, Center = { 0, 61, 0 } },
+	},
+	Kitchen_FridgeDoor = {
+		FridgeDoor = { Size = { 7.5, 92, 70.4 }, Offset = { -126.15, 30, -9.2 }, Center = { 0, 46, 0 } },
+	},
+	Kitchen_Table = {
+		Table = { Size = { 109, 63.5, 69 }, Offset = { -15, 0, 5 }, Center = { 0, 31.75, 0 } },
+	},
+	Kitchen_Tablecloth = {
+		Tablecloth = { Size = { 111.71, 10.7, 71.71 }, Offset = { -15, 53.3, 5 }, Center = { 0, 5.35, 0 } },
+	},
+	Kitchen_Ruler = {
+		Ruler = { Size = { 18, 60.001, 119.732 }, Offset = { 118, -3.7386, 0.4285 }, Center = { 0, 30.0005, 0 } },
+	},
+	Kitchen_CuttingBoard = {
+		CuttingBoard = { Size = { 14, 10.8472, 32.422 }, Offset = { 20, 53.3718, -42.4718 }, Center = { 0, 5.4236, -0 } },
+	},
+	Kitchen_Beams = {
+		Beams = { Size = { 156, 10, 202 }, Offset = { -15, 137, 0 }, Center = { 0, 5, 0 } },
+	},
+	Kitchen_Lamp = {
+		Lamp = { Size = { 32.8, 20.9, 32.8 }, Offset = { -15, 117.1, 5 }, Center = { 0, 10.45, 0 } },
+	},
 }

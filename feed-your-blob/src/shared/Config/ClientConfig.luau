@@ -123,6 +123,95 @@ return {
 
 	Caught = { FadeInSeconds = 0.25, HoldSeconds = 0.5, FadeOutSeconds = 0.5 },
 
+	Light = {
+		-- Where the sun stands, seen from the middle of the room: high, over the door and to the right,
+		-- so it shines on the cabinets, the counter and the giant's face.
+		SunFrom = Vector3.new(0.45, 1, 0.6),
+		-- Only used if the search for that spot fails.
+		ClockTime = 13,
+		Settings = {
+			Brightness = 2,
+			Ambient = Color3.fromRGB(142, 130, 146),
+			OutdoorAmbient = Color3.fromRGB(156, 148, 160),
+			ColorShift_Top = Color3.fromRGB(34, 24, 8),
+			EnvironmentDiffuseScale = 0.35,
+			EnvironmentSpecularScale = 0.25,
+			ExposureCompensation = 0.1,
+			ShadowSoftness = 0.4,
+			GlobalShadows = true,
+		},
+	},
+
+	Kitchen = {
+		-- One Blender mesh each, named Kitchen_<name>. The nearest is built first.
+		Pieces = {
+			"Floor",
+			"WallNorth",
+			"WallWest",
+			"WallEast",
+			"WallSouth",
+			"FrontDoor",
+			"Window",
+			"Hills",
+			"Counter",
+			"Sink",
+			"Stove",
+			"Fridge",
+			"FridgeDoor",
+			"Table",
+			"Tablecloth",
+			"Ruler",
+			"CuttingBoard",
+			"Beams",
+			"Lamp",
+		},
+		-- These would only keep the sun out of the room, or cost phones time for nothing.
+		NoShadow = {
+			Floor = true,
+			WallNorth = true,
+			WallWest = true,
+			WallEast = true,
+			WallSouth = true,
+			FrontDoor = true,
+			Window = true,
+			Hills = true,
+			Beams = true,
+			Lamp = true,
+		},
+		Lamps = {
+			{
+				Piece = "Fridge",
+				Position = Vector3.new(-95, 112, -72),
+				Range = 60,
+				Brightness = 0.9,
+				Color = Color3.fromRGB(255, 246, 214),
+			},
+			{
+				Piece = "Fridge",
+				Position = Vector3.new(-95, 48, -66),
+				Range = 46,
+				Brightness = 0.9,
+				Color = Color3.fromRGB(255, 246, 214),
+			},
+		},
+		-- A plain block hides inside every solid thing. It stops the camera, and it is what players see
+		-- for the first moments, before the real model is ready. Longest matching name wins.
+		CoreColors = {
+			Kitchen = Color3.fromRGB(245, 222, 190),
+			Wall = Color3.fromRGB(255, 226, 168),
+			Counter = Color3.fromRGB(142, 194, 160),
+			CounterRamp = Color3.fromRGB(255, 208, 96),
+			Fridge = Color3.fromRGB(242, 112, 93),
+			FridgeShelf = Color3.fromRGB(197, 230, 242),
+			FridgeDrawer = Color3.fromRGB(213, 237, 246),
+			Table = Color3.fromRGB(217, 154, 95),
+			TableTop = Color3.fromRGB(194, 224, 245),
+			TableBridge = Color3.fromRGB(240, 198, 140),
+		},
+		-- How far a core stays inside: this share of the thing's thinnest side, up to a limit in studs.
+		CoreInset = { Share = 0.3, Most = 3.6, Ends = 0.6 },
+	},
+
 	-- How long to believe our own guess before asking what the server says.
 	PredictionSeconds = 3,
 

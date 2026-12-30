@@ -470,14 +470,18 @@ class Part:
         if problems:
             raise ValueError(f"{self.name}: " + "; ".join(problems))
 
-    def bake_ao(self, tree, offset, ground):
-        """Darkens creases and undersides by casting rays, then multiplies that into the paint."""
+    def bake_ao(self, tree, offset, ground, reach=None, lift=None, mend=False):
+        """Darkens creases and undersides by casting rays, then multiplies that into the paint.
+
+        `reach` is how far away something can be and still cast shade, `lift` how far rays start from
+        the surface. By default both follow the size of the part.
+        `mend` repairs corners that are buried in other pieces."""
         if self.ao <= 0:
             return
-        size = max(self.mesh.vertices[0].co.length, 1)
         coords = np.array([v.co for v in self.mesh.vertices])
         size = float(np.linalg.norm(coords.max(0) - coords.min(0)))
-        reach = size * 0.45
+        reach = reach or size * 0.45
+        lift = lift or size * 0.004
         rng = random.Random(7)
         directions = []
         while len(directions) < 40:
@@ -487,19 +491,37 @@ class Part:
         light = []
         for vert in self.mesh.vertices:
             normal = vert.normal
-            origin = vert.co + offset + normal * size * 0.004
+            origin = vert.co + offset + normal * lift
             blocked = total = 0.0
+            inside = 0
             for direction in directions:
                 facing = direction.dot(normal)
                 if facing <= 0.05:
                     continue
                 total += facing
                 hit = tree.ray_cast(origin, direction, reach)
+                if mend and hit[0] is not None and direction.dot(hit[1]) > 0:
+                    inside += 1
                 if hit[0] is not None:
                     blocked += facing * (1 - hit[3] / reach)
                 elif ground is not None and direction.z < 0 and (origin.z - ground) / -direction.z < reach:
                     blocked += facing * 0.6 * (1 - (origin.z - ground) / -direction.z / reach)
-            light.append(1 - self.ao * (blocked / total if total else 0))
+            light.append(None if inside > 6 else 1 - self.ao * (blocked / total if total else 0))
+        # A corner stuck inside another piece is pitch dark, and would stain everything up to the next
+        # corner. It takes the light of its neighbors instead.
+        while None in light and any(l is not None for l in light):
+            around = [[] for _ in light]
+            for edge in self.mesh.edges:
+                a, b = edge.vertices
+                if light[b] is not None:
+                    around[a].append(light[b])
+                if light[a] is not None:
+                    around[b].append(light[a])
+            filled = [l if l is not None or not near else sum(near) / len(near) for l, near in zip(light, around)]
+            if filled == light:
+                break
+            light = filled
+        light = [1 - self.ao * 0.3 if l is None else l for l in light]
         colors = self.mesh.color_attributes["Col"].data
         for loop in self.mesh.loops:
             c = colors[loop.index].color
@@ -689,6 +711,14 @@ def studio(sky="#cfe9ff", floor="#f4ead9", sun=3.1, fill=0.82, ground=True, exte
         mesh.materials.append(material)
         plane = bpy.data.objects.new("Ground", mesh)
         scene.collection.objects.link(plane)
+
+
+def game_light():
+    """The sun where the game puts it, and about as much light from the sky."""
+    studio(sky="#dfeefb", ground=False, fill=0.95, sun=2.7)
+    x, y, z = config("ClientConfig")["Light"]["SunFrom"]
+    toward = Vector((-x, z, y))
+    bpy.data.objects["Sun"].rotation_euler = toward.to_track_quat("Z", "Y").to_euler()
 
 
 def label(text, at, size=1.0, color="#4a3b52"):

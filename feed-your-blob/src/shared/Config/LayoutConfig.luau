@@ -6,10 +6,18 @@
 -- fridge at its west end. The giant sits at the west end of his table, facing the room.
 --
 -- Solids are what players bump into. A Barrier is an invisible wall. Modeled means the Blender model
--- is in the game, so the block itself is not drawn.
-export type Solid = { Name: string, Min: Vector3, Max: Vector3, Barrier: boolean?, Modeled: boolean? }
+-- is in the game, so the block itself is not drawn. Open means you can see past it, so it does not stop
+-- the camera.
+export type Solid = {
+	Name: string,
+	Min: Vector3,
+	Max: Vector3,
+	Barrier: boolean?,
+	Modeled: boolean?,
+	Open: boolean?,
+}
 -- A sloped or flat walkway. From and To are the middle of its top surface at each end.
-export type Ramp = { Name: string, From: Vector3, To: Vector3, Width: number }
+export type Ramp = { Name: string, From: Vector3, To: Vector3, Width: number, Modeled: boolean? }
 export type Spot = { Room: string, Position: Vector3 }
 -- An upside-down cup or bowl. Anyone under it is safe from the giant. `Open` is where the way in is.
 export type Hideout = { Position: Vector3, Radius: number, Height: number, Open: Vector3 }
@@ -24,7 +32,12 @@ Layout.Giant = CFrame.lookAlong(Vector3.new(-100, 0, 10), Vector3.xAxis)
 
 -- The inside of the house. Only players in here make noise.
 Layout.House = { Min = Vector3.new(-130, -10, -100), Max = Vector3.new(130, 150, 100) }
+-- The way in is a cat flap in the giant's own front door.
 Layout.Door = { Center = Vector3.new(0, 0, 100), Width = 28, Height = 26 }
+-- An opening in the north wall, above the counter. Center is the middle of its bottom edge.
+Layout.Window = { Center = Vector3.new(36, 80, -100), Width = 108, Height = 50 }
+-- Something gnawed through the side of the fridge. It is how players get in from the counter.
+Layout.FridgeHole = { Center = Vector3.new(-62, COUNTER_Y, -77), Width = 30, Height = 22 }
 
 local function solid(name: string, min: Vector3, max: Vector3): Solid
 	return { Name = name, Min = min, Max = max }
@@ -36,31 +49,53 @@ local function barrier(name: string, min: Vector3, max: Vector3): Solid
 	return { Name = name, Min = min, Max = max, Barrier = true }
 end
 
+local WALL_TOP = 150
+local window, hole = Layout.Window, Layout.FridgeHole
+local windowWest, windowEast = window.Center.X - window.Width / 2, window.Center.X + window.Width / 2
+local windowTop = window.Center.Y + window.Height
+local holeNorth, holeSouth = hole.Center.Z - hole.Width / 2, hole.Center.Z + hole.Width / 2
+
 Layout.Solids = {
-	solid("KitchenFloor", Vector3.new(-136, -4, -106), Vector3.new(136, 0, 106)),
+	modeled("KitchenFloor", Vector3.new(-136, -4, -106), Vector3.new(136, 0, 106)),
 	solid("Yard", Vector3.new(-170, -4, 106), Vector3.new(170, 0, 250)),
 
-	solid("WallNorth", Vector3.new(-136, 0, -106), Vector3.new(136, 150, -100)),
-	solid("WallWest", Vector3.new(-136, 0, -100), Vector3.new(-130, 150, 100)),
-	solid("WallEast", Vector3.new(130, 0, -100), Vector3.new(136, 150, 100)),
-	solid("WallSouthWest", Vector3.new(-136, 0, 100), Vector3.new(-14, 150, 106)),
-	solid("WallSouthEast", Vector3.new(14, 0, 100), Vector3.new(136, 150, 106)),
-	solid("WallOverDoor", Vector3.new(-14, 26, 100), Vector3.new(14, 150, 106)),
+	modeled("WallNorthWest", Vector3.new(-136, 0, -106), Vector3.new(windowWest, WALL_TOP, -100)),
+	modeled("WallNorthEast", Vector3.new(windowEast, 0, -106), Vector3.new(136, WALL_TOP, -100)),
+	modeled("WallUnderWindow", Vector3.new(windowWest, 0, -106), Vector3.new(windowEast, window.Center.Y, -100)),
+	modeled("WallOverWindow", Vector3.new(windowWest, windowTop, -106), Vector3.new(windowEast, WALL_TOP, -100)),
+	barrier("WindowGlass", Vector3.new(windowWest, window.Center.Y, -106), Vector3.new(windowEast, windowTop, -100)),
+	modeled("WallWest", Vector3.new(-136, 0, -100), Vector3.new(-130, WALL_TOP, 100)),
+	modeled("WallEast", Vector3.new(130, 0, -100), Vector3.new(136, WALL_TOP, 100)),
+	modeled("WallSouthWest", Vector3.new(-136, 0, 100), Vector3.new(-14, WALL_TOP, 106)),
+	modeled("WallSouthEast", Vector3.new(14, 0, 100), Vector3.new(136, WALL_TOP, 106)),
+	modeled("WallOverDoor", Vector3.new(-14, 26, 100), Vector3.new(14, WALL_TOP, 106)),
 
-	solid("Counter", Vector3.new(-60, 0, -100), Vector3.new(130, COUNTER_Y, -56)),
+	modeled("Counter", Vector3.new(-60, 0, -100), Vector3.new(130, COUNTER_Y, -56)),
 
-	solid("FridgeSide", Vector3.new(-130, 0, -100), Vector3.new(-126, 122, -44)),
-	solid("FridgeDivider", Vector3.new(-64, 0, -100), Vector3.new(-60, COUNTER_Y - 0.2, -44)),
-	solid("FridgeTop", Vector3.new(-130, 118, -100), Vector3.new(-60, 122, -44)),
-	solid("FridgeShelf", Vector3.new(-126, COUNTER_Y - 3, -100), Vector3.new(-60, COUNTER_Y, -48)),
+	-- Too high to jump on.
+	{
+		Name = "SinkTap",
+		Min = Vector3.new(38.5, COUNTER_Y, -100),
+		Max = Vector3.new(57.5, 72, -95),
+		Modeled = true,
+		Open = true,
+	},
+
+	modeled("FridgeSide", Vector3.new(-130, 0, -100), Vector3.new(-126, 122, -44)),
+	modeled("FridgeDivider", Vector3.new(-64, 0, -100), Vector3.new(-60, COUNTER_Y - 0.2, -44)),
+	modeled("FridgeWallNorth", Vector3.new(-64, COUNTER_Y - 0.2, -100), Vector3.new(-60, 118, holeNorth)),
+	modeled("FridgeWallSouth", Vector3.new(-64, COUNTER_Y - 0.2, holeSouth), Vector3.new(-60, 118, -44)),
+	modeled("FridgeWallTop", Vector3.new(-64, COUNTER_Y + hole.Height, holeNorth), Vector3.new(-60, 118, holeSouth)),
+	modeled("FridgeTop", Vector3.new(-130, 118, -100), Vector3.new(-60, 122, -44)),
+	modeled("FridgeShelf", Vector3.new(-126, COUNTER_Y - 3, -100), Vector3.new(-64, COUNTER_Y, -48)),
 	-- Sticks out further, like an open drawer, so players can hop down from the shelf above.
-	solid("FridgeDrawer", Vector3.new(-126, 0, -100), Vector3.new(-64, LOW_SHELF_Y, -32)),
+	modeled("FridgeDrawer", Vector3.new(-126, 0, -100), Vector3.new(-64, LOW_SHELF_Y, -32)),
 
-	solid("TableTop", Vector3.new(-70, TABLE_Y - 5, -30), Vector3.new(40, TABLE_Y, 40)),
-	solid("TableLegNW", Vector3.new(-66, 0, -26), Vector3.new(-58, TABLE_Y - 5, -18)),
-	solid("TableLegNE", Vector3.new(28, 0, -26), Vector3.new(36, TABLE_Y - 5, -18)),
-	solid("TableLegSW", Vector3.new(-66, 0, 28), Vector3.new(-58, TABLE_Y - 5, 36)),
-	solid("TableLegSE", Vector3.new(28, 0, 28), Vector3.new(36, TABLE_Y - 5, 36)),
+	modeled("TableTop", Vector3.new(-70, TABLE_Y - 5, -30), Vector3.new(40, TABLE_Y, 40)),
+	modeled("TableLegNW", Vector3.new(-66, 0, -26), Vector3.new(-58, TABLE_Y - 5, -18)),
+	modeled("TableLegNE", Vector3.new(28, 0, -26), Vector3.new(36, TABLE_Y - 5, -18)),
+	modeled("TableLegSW", Vector3.new(-66, 0, 28), Vector3.new(-58, TABLE_Y - 5, 36)),
+	modeled("TableLegSE", Vector3.new(28, 0, 28), Vector3.new(36, TABLE_Y - 5, 36)),
 
 	-- His armchair, his legs down to the floor (his lap is the top), and his slippers.
 	modeled("Giant", Vector3.new(-128, 0, -17), Vector3.new(-76, 110, 37)),
@@ -74,11 +109,24 @@ Layout.Solids = {
 	barrier("YardSouth", Vector3.new(-176, 0, 250), Vector3.new(176, 60, 256)),
 } :: { Solid }
 
+Layout.RampThickness = 3
 Layout.Ramps = {
-	-- Floor to counter, along the east wall.
-	{ Name = "CounterRamp", From = Vector3.new(118, 0, 58), To = Vector3.new(118, COUNTER_Y, -58), Width = 18 },
-	-- Counter to table.
-	{ Name = "TableBridge", From = Vector3.new(20, COUNTER_Y, -58), To = Vector3.new(20, TABLE_Y, -28), Width = 14 },
+	-- Floor to counter, along the east wall: the giant's wooden ruler.
+	{
+		Name = "CounterRamp",
+		From = Vector3.new(118, 0, 58),
+		To = Vector3.new(118, COUNTER_Y, -58),
+		Width = 18,
+		Modeled = true,
+	},
+	-- Counter to table: his cutting board.
+	{
+		Name = "TableBridge",
+		From = Vector3.new(20, COUNTER_Y, -58),
+		To = Vector3.new(20, TABLE_Y, -28),
+		Width = 14,
+		Modeled = true,
+	},
 } :: { Ramp }
 
 -- Hiding spots ------------------------------------------------------------------------------------

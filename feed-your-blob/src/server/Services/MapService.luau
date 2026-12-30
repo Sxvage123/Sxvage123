@@ -1,6 +1,6 @@
 --!strict
--- Builds what players stand on, from LayoutConfig. Until the Blender kitchen exists these blocks
--- are visible, gray and tagged "Placeholder".
+-- Builds what players stand on, from LayoutConfig. What you see there is drawn on each device from
+-- the Blender models. Blocks without a model yet are visible, gray and tagged "Placeholder".
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -8,7 +8,6 @@ local LayoutConfig = require(ReplicatedStorage.Shared.Config.LayoutConfig)
 
 local MapService = {}
 
-local RAMP_THICKNESS = 3
 local spawns: { SpawnLocation } = {}
 
 local function block(name: string, cframe: CFrame, size: Vector3, visible: boolean, parent: Instance)
@@ -23,6 +22,8 @@ local function block(name: string, cframe: CFrame, size: Vector3, visible: boole
 	part.Material = Enum.Material.SmoothPlastic
 	part.CastShadow = visible
 	part.Transparency = if visible then 0 else 1
+	-- Roblox's camera looks through invisible blocks anyway, so do not make it check them.
+	part.CanQuery = visible
 	if visible then
 		CollectionService:AddTag(part, "Placeholder")
 	end
@@ -45,8 +46,8 @@ function MapService.start()
 	for _, ramp in LayoutConfig.Ramps do
 		local length = (ramp.To - ramp.From).Magnitude
 		local top = CFrame.lookAt((ramp.From + ramp.To) / 2, ramp.To)
-		local size = Vector3.new(ramp.Width, RAMP_THICKNESS, length)
-		block(ramp.Name, top * CFrame.new(0, -RAMP_THICKNESS / 2, 0), size, true, folder)
+		local size = Vector3.new(ramp.Width, LayoutConfig.RampThickness, length)
+		block(ramp.Name, top * CFrame.new(0, -LayoutConfig.RampThickness / 2, 0), size, not ramp.Modeled, folder)
 	end
 	-- Stand-ins for the upside-down cups and bowls: a roof on three walls.
 	for _, hideout in LayoutConfig.Hideouts do

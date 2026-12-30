@@ -78,14 +78,27 @@ def add_parts(parts):
         bpy.context.scene.collection.objects.link(obj)
         if not mesh.materials:
             mesh.materials.append(None)
+        # Walls let the sun in, as they do in the game.
+        obj.visible_shadow = obj.visible_diffuse = part.get("Shadow", True)
         obj.material_slots[0].link = "OBJECT"
         obj.material_slots[0].material = kit.paint_material(tuple(c / 255 for c in tint))
 
 
+def add_lamps(lamps):
+    for lamp in lamps:
+        light = bpy.data.lights.new("Lamp", "POINT")
+        light.energy, light.shadow_soft_size = 14 * lamp["Brightness"] * lamp["Range"] ** 2, 4
+        light.color = [(c / 255) ** 2.2 for c in lamp["Color"]]
+        obj = bpy.data.objects.new("Lamp", light)
+        obj.location = to_blender(lamp["At"])
+        bpy.context.scene.collection.objects.link(obj)
+
+
 def draw(shot):
     kit.clear_scene()
-    kit.studio(ground=False, fill=0.9, sun=2.6)
+    kit.game_light()
     add_parts(shot["Parts"])
+    add_lamps(shot["Lamps"])
     screen = shot["Screen"]
     wide = screen["Width"] / screen["Height"]
     lens = 18 / (math.tan(math.radians(FIELD_OF_VIEW / 2)) * wide)
