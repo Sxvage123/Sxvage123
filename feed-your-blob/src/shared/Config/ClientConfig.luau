@@ -62,16 +62,64 @@ return {
 	},
 
 	Giant = {
-		-- The hand drops at the very end of the warning, rests, then lifts away.
+		-- The hand flies over the circle and waits there, drops at the very end of the warning, rests,
+		-- then goes back to his belly.
+		HandTravelSeconds = 1.1,
+		HandWindUpSeconds = 0.5,
 		HandDropSeconds = 0.22,
-		HandRestSeconds = 0.35,
-		HandLiftSeconds = 0.45,
-		HandHeight = 60,
-		HandReach = 40,
+		HandRestSeconds = 0.4,
+		HandReturnSeconds = 1.3,
+		HandHeight = 46,
+		-- Under tables it slides in from the side instead, from this far away.
+		HandReach = 38,
 		MarkHeight = 5,
 		-- Warn a little outside the circle too.
 		DangerMargin = 1,
+
+		-- In the model's own space: where his neck, right shoulder, resting right elbow, resting right
+		-- hand and his left hand are. X is his right, -Z is forward. Must match art/giant.py.
+		Neck = Vector3.new(0, 85, -3),
+		Shoulder = Vector3.new(14, 77, 0),
+		RestElbow = Vector3.new(24.5, 58, 0),
+		-- Hands lie on the belly: tipped up, turned inward, turned out to the side, in degrees.
+		RestHand = { Position = Vector3.new(8.5, 61, -21), Tip = 74, Inward = 58, Outward = -16 },
+		LeftHand = { Position = Vector3.new(-8.5, 55, -21.5), Tip = 74, Inward = -58, Outward = 16 },
+		ElbowOut = 26,
+		-- Middle of the wrist, from the middle of the palm.
+		Wrist = Vector3.new(0, 4.3, 6),
+		-- Between the eyes, from the neck.
+		Eyes = Vector3.new(0, 24, -12),
+		-- Mouth, from the neck. Snores come out here.
+		Mouth = Vector3.new(0, 7, -21),
+
+		-- His face in each mood, in degrees and studs. Lids: 0 is wide open, 118 is shut.
+		Moods = {
+			Asleep = { Pitch = 14, Roll = 13, LidL = 118, LidR = 118, BrowTilt = -8, BrowLift = 0, Jaw = 7 },
+			Stirring = { Pitch = 6, Roll = 5, LidL = 72, LidR = 118, BrowTilt = -14, BrowLift = 2.2, Jaw = 2 },
+			Awake = { Pitch = 4, Roll = 0, LidL = 8, LidR = 8, BrowTilt = 20, BrowLift = -0.6, Jaw = 9 },
+		},
+		-- How fast his face changes. Waking up is a snap, dozing off is slow.
+		MoodSpeed = { Asleep = 1.6, Stirring = 4, Awake = 11 },
+		BreathSeconds = { Asleep = 4, Stirring = 3, Awake = 1.6 },
+		-- Belly swell and head bob with every breath.
+		BreathSwell = 0.035,
+		BreathBob = 1.1,
+		BubbleSize = 3.6,
+		-- The roar when he wakes up.
+		RoarSeconds = 1.1,
+		RoarJaw = 24,
+		-- How far the neck and the eyes turn, in degrees.
+		HeadTurn = 65,
+		HeadNod = 32,
+		EyeTurn = 32,
+		LookSpeed = 5,
+		SnoreEvery = 1.35,
+		SnoreSeconds = 4,
+		DustSeconds = 0.55,
 	},
+
+	-- The whole view jolts a little when his hand lands nearby. Off for people who ask for less motion.
+	Shake = { Seconds = 0.35, Studs = 0.55, Degrees = 0.9, NearDistance = 20, FarDistance = 130, PerSecond = 34 },
 
 	Caught = { FadeInSeconds = 0.25, HoldSeconds = 0.5, FadeOutSeconds = 0.5 },
 

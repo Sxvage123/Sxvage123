@@ -40,7 +40,7 @@ function MapService.start()
 	folder.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
 	for _, solid in LayoutConfig.Solids do
 		local size = solid.Max - solid.Min
-		block(solid.Name, CFrame.new(solid.Min + size / 2), size, not solid.Barrier, folder)
+		block(solid.Name, CFrame.new(solid.Min + size / 2), size, not (solid.Barrier or solid.Modeled), folder)
 	end
 	for _, ramp in LayoutConfig.Ramps do
 		local length = (ramp.To - ramp.From).Magnitude

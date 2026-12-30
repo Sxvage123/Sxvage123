@@ -41,7 +41,7 @@ end)
 
 -- Get the models ready in the order they are likely to be seen.
 task.spawn(function()
-	local names = { "Blob", "Warning" }
+	local names = { "Blob", "Warning", "Dust" }
 	for _, food in FoodConfig.List do
 		table.insert(names, `Food_{food.Id}`)
 	end

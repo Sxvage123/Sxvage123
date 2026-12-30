@@ -4,7 +4,10 @@
 --
 -- The door is in the middle of the south wall. The counter runs along the north wall with the
 -- fridge at its west end. The giant sits at the west end of his table, facing the room.
-export type Solid = { Name: string, Min: Vector3, Max: Vector3, Barrier: boolean? }
+--
+-- Solids are what players bump into. A Barrier is an invisible wall. Modeled means the Blender model
+-- is in the game, so the block itself is not drawn.
+export type Solid = { Name: string, Min: Vector3, Max: Vector3, Barrier: boolean?, Modeled: boolean? }
 -- A sloped or flat walkway. From and To are the middle of its top surface at each end.
 export type Ramp = { Name: string, From: Vector3, To: Vector3, Width: number }
 export type Spot = { Room: string, Position: Vector3 }
@@ -16,12 +19,18 @@ local COUNTER_Y, TABLE_Y, LOW_SHELF_Y = 56, 64, 28
 
 local Layout = {}
 
+-- Where the giant's model stands. He looks east, across the table.
+Layout.Giant = CFrame.lookAlong(Vector3.new(-100, 0, 10), Vector3.xAxis)
+
 -- The inside of the house. Only players in here make noise.
 Layout.House = { Min = Vector3.new(-130, -10, -100), Max = Vector3.new(130, 150, 100) }
 Layout.Door = { Center = Vector3.new(0, 0, 100), Width = 28, Height = 26 }
 
 local function solid(name: string, min: Vector3, max: Vector3): Solid
 	return { Name = name, Min = min, Max = max }
+end
+local function modeled(name: string, min: Vector3, max: Vector3): Solid
+	return { Name = name, Min = min, Max = max, Modeled = true }
 end
 local function barrier(name: string, min: Vector3, max: Vector3): Solid
 	return { Name = name, Min = min, Max = max, Barrier = true }
@@ -53,7 +62,10 @@ Layout.Solids = {
 	solid("TableLegSW", Vector3.new(-66, 0, 28), Vector3.new(-58, TABLE_Y - 5, 36)),
 	solid("TableLegSE", Vector3.new(28, 0, 28), Vector3.new(36, TABLE_Y - 5, 36)),
 
-	solid("Giant", Vector3.new(-124, 0, -14), Vector3.new(-76, 110, 34)),
+	-- His armchair, his legs down to the floor (his lap is the top), and his slippers.
+	modeled("Giant", Vector3.new(-128, 0, -17), Vector3.new(-76, 110, 37)),
+	modeled("GiantLegs", Vector3.new(-76, 0, -7), Vector3.new(-64, 50, 27)),
+	modeled("GiantSlippers", Vector3.new(-64, 0, -7), Vector3.new(-54, 11, 27)),
 
 	barrier("YardNorthWest", Vector3.new(-170, 0, 100), Vector3.new(-136, 60, 106)),
 	barrier("YardNorthEast", Vector3.new(136, 0, 100), Vector3.new(170, 60, 106)),
@@ -248,7 +260,39 @@ function Layout.isCovered(position: Vector3): boolean
 			return true
 		end
 	end
+	for _, ramp in Layout.Ramps do
+		local middle = (ramp.From + ramp.To) / 2
+		local flat = Vector3.new(ramp.To.X - ramp.From.X, 0, ramp.To.Z - ramp.From.Z)
+		local offset = Vector3.new(position.X - middle.X, 0, position.Z - middle.Z)
+		local along = offset:Dot(flat.Unit)
+		local top = middle.Y + (ramp.To.Y - ramp.From.Y) * along / flat.Magnitude
+		local beside = (offset - flat.Unit * along).Magnitude
+		if math.abs(along) <= flat.Magnitude / 2 and beside <= ramp.Width / 2 and top > position.Y + 4 then
+			return true
+		end
+	end
 	return false
+end
+
+-- Can something reach straight from one point to the other without going through furniture?
+function Layout.isClear(from: Vector3, to: Vector3): boolean
+	local STEP = 3
+	local steps = math.ceil((to - from).Magnitude / STEP)
+	for step = 0, steps do
+		local at = from:Lerp(to, step / math.max(1, steps))
+		for _, block in Layout.Solids do
+			local low, high = block.Min, block.Max
+			if
+				not block.Barrier
+				and (at.X > low.X and at.X < high.X)
+				and (at.Y > low.Y and at.Y < high.Y)
+				and (at.Z > low.Z and at.Z < high.Z)
+			then
+				return false
+			end
+		end
+	end
+	return true
 end
 
 function Layout.isInside(position: Vector3): boolean

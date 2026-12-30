@@ -51,6 +51,24 @@ def mark():
     return join(stroke, dot).paint(lambda p, n: mix("#ff9f1c", YELLOW, smoothstep(0, 6, p.z)))
 
 
+def dust():
+    """A ring of puffs that spreads out when the hand lands."""
+    puffs = []
+    for i in range(13):
+        a = 2 * math.pi * i / 13
+        size = (2.6, 3.4, 2.9)[i % 3]
+        puffs.append(ball(size, 12, 8).scale(1, 1, 0.85).move(math.cos(a) * 10, math.sin(a) * 10, size * 0.8))
+    return join(*puffs).paint(lambda p, n: mix("#d8c3a0", "#fff6e2", smoothstep(0, 5, p.z)))
+
+
+def snore():
+    """One fat letter Z, floating out of the giant's mouth."""
+    outline = [(-2.4, -3), (2.4, -3), (2.4, -1.5), (-0.1, -1.5), (2.4, 1.6), (2.4, 3), (-2.4, 3), (-2.4, 1.5), (0.1, 1.5), (-2.4, -1.6)]
+    letter = prism(outline, 1.4, 0.22, 2).move(0, 0, -0.7)
+    # Standing up, and the right way around for someone in front of him.
+    return letter.rotate(x=90).paint(lambda p, n: mix("#9fd3ff", "#ffffff", smoothstep(-3, 2.5, p.z)))
+
+
 def main():
     kit.reset()
     warning = Model("Warning", [
@@ -59,12 +77,20 @@ def main():
         Part("Mark", mark(), budget=700, ao=0.15, casts=False),
     ], size=(RADIUS * 2, RADIUS * 2, None))
     print("  " + "  ".join(f"{p.name}:{p.triangles}" for p in warning.parts))
-    kit.export("Effects", [warning])
+    extras = [
+        Model("Dust", [Part("Dust", dust(), budget=2200, ao=0.2)], grounded=False),
+        Model("Snore", [Part("Snore", snore(), budget=500, ao=0)], grounded=False),
+    ]
+    for model in extras:
+        print(f"  {model.name}: {model.triangles}")
+    kit.export("Effects", [warning, *extras])
     kit.clear_scene()
     kit.studio(floor="#e8d6b6", fill=0.9)
     warning.place()
     kit.person((3, 2, 0))
-    kit.shoot("warning", (0, -44, 24), (0, 0, 2), (900, 560), lens=40, samples=32)
+    extras[0].place((30, 0, 0))
+    extras[1].place((-19, 0, 6))
+    kit.shoot("warning", (5, -62, 34), (5, 0, 2), (1100, 560), lens=36, samples=32)
 
 
 if __name__ == "__main__":

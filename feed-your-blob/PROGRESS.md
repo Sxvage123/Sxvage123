@@ -14,8 +14,8 @@ Roblox Studio is not available on the build machine, so "tested" means tested in
 | 07 | Core loop | Done on the server; nothing to see yet | 29 tests with R6 and R15 bodies, 7 kinds of cheating, 6 bots making real trips for 10 minutes, 31 deliberate breaks |
 | 08 | Controls and HUD | Done, drawn on 6 kinds of screen; not yet tried in Studio | 23 tests with real clients (lag, lost messages, players leaving, over 20 screen sizes), pictures made from the real code, 32 deliberate breaks |
 | 09 | The giant's brain | Done, tuned with pretend players only; real people have not tried it | 31 tests (dodging on every floor with R6 and R15 bodies and lag, liars, leaving mid-slam, whole servers of pretend players), 47 deliberate breaks: 39 caught, 6 more after new tests, 2 were useless code that was deleted |
-| 10 | Giant model | Next | |
-| 11 | Kitchen | Queued | |
+| 10 | The giant's body | Done, not yet seen in Studio or on a real phone | Reviewed over 4 rounds of renders, from player height in every room; 13 tests (moods, hand on time with up to 0.4 s of lag, never jumps, blocks fit his body, nothing piles up), 34 deliberate breaks: 28 caught, 5 more after new tests, 1 is caught by the tests of prompt 09 |
+| 11 | Kitchen | Next | |
 | 12 | Props, hiding spots, pens | Queued | |
 | 13 | Progression | Queued | |
 | 14 | Shop | Queued | |
@@ -48,6 +48,11 @@ Roblox Studio is not available on the build machine, so "tested" means tested in
 - **Changed from DESIGN:** the warning lasts 2.2 seconds with a 12 stud circle (10.5 really hits), not 1.5 seconds and 14, because nobody could walk out of that in time with lag. He aims ahead of people who are moving, so "STOP!" and "MOVE!" on screen are always enough to be safe. He slams every 3 seconds.
 - **Changed from DESIGN:** noise is divided a little when more players are inside, he stirs at 60, and he calms down fast (5 per second) while everyone is quiet. With DESIGN's numbers six people walking woke him every half minute.
 - How often he wakes per 10 minutes, with pretend players: careful groups 0, one careless player about 6, a mixed server about 4, six careless players about 12. `lune run tools/giant-sim` prints the table; try other numbers with `lune run tools/giant-sim 16 Noise.GroupEase=0.4`.
+- **The giant's looks:** `art/giant.py` builds him in pieces, `Views/GiantBody` moves them (breathing, face, eyes, arm), `Views/GiantView` does the warning circle, dust and danger. His face for each mood is in `ClientConfig.Giant.Moods`. `GiantBody.plan` picks a side for the arm when something is overhead.
+- He is 34,758 triangles with both arms, on screen whenever you are near the house. Check the frame rate on a real phone. The heaviest single piece is his head (about 5,000).
+- His sleeve can pass through the table top when he reaches the far middle underneath it. It lasts under two seconds.
+- A `Modeled` solid in `LayoutConfig` has its Blender model in the game, so its block is invisible. Prompt 11 should turn the rest of the kitchen into those.
+- `Views/Shake` jolts the camera, never the avatar, and is off for people who turned on Reduce Motion.
 - Hiding spots are in `LayoutConfig.Hideouts` (gray boxes until prompt 12). `LayoutConfig.groundUnder`, `walkFrom` and `isCovered` answer where the floor is.
 - Carried food follows in a formation to the sides and low down (`ClientConfig.Carry.Places`), so it never blocks the camera.
 - `tools/pictures.sh` plays scenes with the real code and draws what players would see. Look at them after every visual change; they caught upside-down pizza that no test noticed.

@@ -1,3 +1,7 @@
 build/
 __pycache__/
 *.blend1
+# Made again by art/giant.py; giant_moods.png shows all three.
+art/previews/giant_asleep.png
+art/previews/giant_stirring.png
+art/previews/giant_awake.png

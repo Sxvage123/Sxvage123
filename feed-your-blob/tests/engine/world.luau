@@ -248,6 +248,10 @@ function World.buildServices(self: any)
 		IsRunning = function()
 			return not self.isEdit
 		end,
+		BindToRenderStep = function(_, name, priority, fn)
+			assert(type(name) == "string" and type(priority) == "number", "BindToRenderStep wants a name and a number")
+			data[self:service("RunService")].events.PreRender:Connect(fn)
+		end,
 	}
 	local run = self:service("RunService")
 	table.insert(scheduler.steps, function(dt)

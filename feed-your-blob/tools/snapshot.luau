@@ -237,32 +237,42 @@ close("blob_eating", function(world, player)
 	world:step(0.42)
 end)
 
--- The giant is awake and a hand is coming down at `At`, landing `Left` seconds from now.
-local function slam(name, screen, options)
+-- The giant in one of his moods, seen from somewhere. With `At` a hand is coming down there, landing
+-- `Left` seconds from now (negative: it landed that long ago).
+local function giant(name, screen, options)
 	Scenes[name] = function()
 		local world = start()
 		local player = world:join({ runClient = true, screen = screen, name = "Me" })
 		world:step(1.5)
 		give(world, player, { Growth = 210, Coins = 1840, CarrySlots = 3 })
 		carry(world, player, { "Donut", "Strawberry" })
-		stand(world, player, options.From, options.From + (options.Facing or Vector3.new(0, 0, -40)))
-		world:step(1.5)
+		local facing = options.LookAt or options.From + (options.Facing or Vector3.new(0, 0, -40))
+		stand(world, player, options.From, facing)
+		world:step(options.Settle or 1.5)
+		local mood = options.Mood or "Awake"
 		world:asServer(function()
-			world:requireModule(world.server.Services.GiantService).wake()
+			if mood == "Awake" then
+				world:requireModule(world.server.Services.GiantService).wake()
+			elseif mood == "Stirring" then
+				world.Broadcast.noise(74)
+				world.Broadcast.giant({ Phase = "Stirring" })
+			end
 		end)
 		world:step(1.6)
-		world:asServer(function()
-			local ground = world.Layout.groundUnder(options.At + Vector3.new(0, 3, 0))
-			world.Broadcast.slam(ground, world:service("Workspace"):GetServerTimeNow() + 2.2)
-		end)
-		local left = 2.2 - options.Left
-		if options.Walk then
-			for _ = 1, math.floor(left * 20) do
-				stand(world, player, world:position(player) - Vector3.new(0, 3, 0) + options.Walk / 20, options.From + options.Facing * 10)
-				world:step(0.05)
+		if options.At then
+			world:asServer(function()
+				local ground = world.Layout.groundUnder(options.At + Vector3.new(0, 3, 0))
+				world.Broadcast.slam(ground, world:service("Workspace"):GetServerTimeNow() + 2.2)
+			end)
+			local left = 2.2 - options.Left
+			if options.Walk then
+				for _ = 1, math.floor(left * 20) do
+					stand(world, player, world:position(player) - Vector3.new(0, 3, 0) + options.Walk / 20, facing + options.Facing * 10)
+					world:step(0.05)
+				end
+			else
+				world:step(left)
 			end
-		else
-			world:step(left)
 		end
 		if options.Caught then
 			world:asServer(function()
@@ -270,14 +280,23 @@ local function slam(name, screen, options)
 			end)
 			world:step(0.4)
 		end
-		write(world, player, name)
+		local camera = options.Eye and { From = options.Eye, At = options.LookAt }
+		write(world, player, name, camera)
 	end
 end
-slam("giant_move_phone", "Phone", { From = Vector3.new(0, 0, 66), At = Vector3.new(0, 0, 60), Left = 0.8 })
-slam("giant_stop_smallphone", "SmallPhone", { From = Vector3.new(20, 0, 70), At = Vector3.new(-18, 0, 70), Left = 0.9, Facing = Vector3.new(-40, 0, 0), Walk = Vector3.new(-16, 0, 0) })
-slam("giant_ramp_laptop", "Laptop", { From = Vector3.new(118, 14, 24), At = Vector3.new(118, 26, 4), Left = 0.5 })
-slam("giant_hand_phone", "Phone", { From = Vector3.new(0, 0, 80), At = Vector3.new(0, 0, 55), Left = 0.07 })
-slam("giant_caught_phone", "Phone", { From = Vector3.new(0, 0, 66), At = Vector3.new(0, 0, 60), Left = -0.2, Caught = true })
+local HIS_FACE = Vector3.new(-92, 88, 10)
+giant("giant_asleep_door", "Phone", { From = Vector3.new(-6, 0, 78), LookAt = Vector3.new(-92, 48, 10), Eye = Vector3.new(8, 9, 90), Mood = "Asleep" })
+giant("giant_asleep_table", "Laptop", { From = Vector3.new(-30, 64, 6), LookAt = HIS_FACE, Eye = Vector3.new(-10, 73, 3), Mood = "Asleep" })
+giant("giant_stirring_counter", "SmallTablet", { From = Vector3.new(-6, 56, -70), LookAt = HIS_FACE, Eye = Vector3.new(6, 66, -80), Mood = "Stirring" })
+giant("giant_awake_table", "Laptop", { From = Vector3.new(-14, 64, 20), LookAt = HIS_FACE, Eye = Vector3.new(6, 74, 30), At = Vector3.new(-30, 64, 14), Left = 0.4 })
+giant("giant_landed_floor", "Phone", { From = Vector3.new(4, 0, 84), LookAt = Vector3.new(-20, 16, 50), Eye = Vector3.new(16, 10, 98), At = Vector3.new(-16, 0, 58), Left = -0.12 })
+giant("giant_under_table", "Phone", { From = Vector3.new(8, 0, 20), LookAt = Vector3.new(-30, 6, 8), Eye = Vector3.new(24, 9, 24), At = Vector3.new(-16, 0, 6), Left = 0.12 })
+giant("giant_far_corner", "Laptop", { From = Vector3.new(60, 0, 70), LookAt = Vector3.new(-20, 60, 40), Eye = Vector3.new(120, 60, 90), At = Vector3.new(80, 0, 60), Left = 0.3 })
+giant("giant_move_phone", "Phone", { From = Vector3.new(0, 0, 66), At = Vector3.new(0, 0, 60), Left = 0.8 })
+giant("giant_stop_smallphone", "SmallPhone", { From = Vector3.new(20, 0, 70), At = Vector3.new(-18, 0, 70), Left = 0.9, Facing = Vector3.new(-40, 0, 0), Walk = Vector3.new(-16, 0, 0) })
+giant("giant_ramp_laptop", "Laptop", { From = Vector3.new(118, 14, 24), At = Vector3.new(118, 26, 4), Left = 0.5 })
+giant("giant_hand_phone", "Phone", { From = Vector3.new(0, 0, 80), At = Vector3.new(0, 0, 55), Left = 0.07 })
+giant("giant_caught_phone", "Phone", { From = Vector3.new(0, 0, 66), At = Vector3.new(0, 0, 60), Left = -0.2, Caught = true })
 
 local GOODIES = { "Donut", "Cupcake", "Strawberry", "Cookie" }
 kitchen("phone_grab", "Phone", { Noise = 0.2 })

@@ -370,6 +370,18 @@ def decimate(shape, triangles):
     return out
 
 
+def fuse(*shapes, voxel=0.5, soften=6, triangles=2000):
+    """Melts overlapping shapes into one smooth skin, like pressing clay together. Paint afterwards."""
+    melted = _modified(join(*shapes).bm, ("REMESH", dict(mode="VOXEL", voxel_size=voxel, use_smooth_shade=True)), ("SMOOTH", dict(factor=0.5, iterations=soften)))
+    count = sum(len(f.verts) - 2 for f in melted.faces)
+    if count > triangles:
+        melted = _modified(melted, ("DECIMATE", dict(ratio=triangles / count)))
+    bmesh.ops.triangulate(melted, faces=[f for f in melted.faces if len(f.verts) > 3])
+    bmesh.ops.dissolve_degenerate(melted, edges=melted.edges, dist=1e-4)
+    bmesh.ops.recalc_face_normals(melted, faces=melted.faces)
+    return Shape(melted).smooth(180)
+
+
 def join(*shapes):
     """Combines closed shapes into one. They may overlap; each stays closed."""
     target = bmesh.new()
