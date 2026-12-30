@@ -11,8 +11,8 @@ Roblox Studio is not available on the build machine, so "tested" means tested in
 | 04 | Food models | Done | Reviewed front, back and at 64 pixels over 6 rounds; 2 new tests on size and weight |
 | 05 | Getting models into Roblox | Done, not yet opened in Studio | 15 tests, every triangle compared with the Blender export, 16 deliberate breaks all caught |
 | 06 | Saving | Done, not yet run on real Roblox | 30 tests (crashes, two servers, outages, damaged saves, purchases, shutdown), about 28 deliberate breaks caught |
-| 07 | Core loop | Next | |
-| 08 | Controls and HUD | Queued | |
+| 07 | Core loop | Done on the server; nothing to see yet | 29 tests with R6 and R15 bodies, 7 kinds of cheating, 6 bots making real trips for 10 minutes, 31 deliberate breaks |
+| 08 | Controls and HUD | Next | |
 | 09 | Noise and the giant | Queued | |
 | 10 | Giant model | Queued | |
 | 11 | Kitchen | Queued | |
@@ -27,7 +27,7 @@ Roblox Studio is not available on the build machine, so "tested" means tested in
 ## Facts worth remembering
 - Tools: `tools/setup.sh` installs, `tools/check.sh` must pass before anything is called done.
 - Blender 5.3.1 runs headless. Only the Cycles engine can render here (no GPU).
-- First breakout in simulation: high skill 42 min, average 56, low 84. Trip times are guesses until someone plays it.
+- First breakout in simulation, using trip lengths measured on the real map: high skill 39 min, average 52, low 78. How much people stop and sneak is still a guess.
 - FBX is the import format: the importer puts named MeshParts straight inside one Model.
 - `AssetService:CreateMeshPartAsync` can build a MeshPart from an `EditableMesh` at runtime. Published games need "Allow Mesh / Image APIs" switched on, so imported assets stay the main path.
 - **Changed from DESIGN:** color is painted on the mesh (vertex colors) instead of using a palette texture. Roblox's docs recommend it for stylized games, and it means no texture uploads.
@@ -36,6 +36,12 @@ Roblox Studio is not available on the build machine, so "tested" means tested in
 - **Visuals are built on each player's device, never on the server.** Roblox does not send runtime meshes to players; they would see a checkerboard. The server only owns invisible collision parts and state.
 - `art/encode.py` (run by `tools/check.sh`) packs `art/out/*.json` into `src/shared/MeshData`. Each piece must stay under 190,000 characters.
 - Phones have a strict memory budget for runtime meshes, so each one is converted and released right after building.
+- **Map:** everything is placed from `LayoutConfig` (picture: `art/previews/map.png`, redraw with `python3 tools/draw-map.py`). The Blender kitchen must match it, not the other way around.
+- **Changed from DESIGN:** the counter is 56 studs high (not 90) and the table 64, so a trip takes about a minute. Players climb a ramp, and hop down to escape.
+- **Server code:** `Services/Actors` (per-visit state and cheat checks), `CarryService`, `BlobService`, `FoodService`, `PenService`, `MapService`, `Broadcast` (all messages out), `RequestService` (all messages in). Hooks for later: `CarryService.dropped`, `CarryService.grabbed`, `BlobService.sizedUp`, `PenService.characterReady`.
+- **Messages** are listed in `Shared/Remotes.luau`. The client must send `Hello` once it is listening. Food spots and foods are numbers: places in `LayoutConfig.Spots` and `FoodConfig.List`.
+- Coins on screen count up by themselves from `Me.Coins` and `Me.Income`; the server corrects them every 15 seconds.
+- `Refused` is normal when someone else grabbed first (`Gone`). The client should put the food back quietly.
 - **Saving:** `require(Server.Data)` gives `get`, `isSaving`, `onReady`, `onLeaving`, `save`, `grantPurchase`. Fields live in `Server/Data/Schema.luau`; a new field only needs a rule there.
 - Wrote our own save layer instead of using ProfileStore (DESIGN's first choice), because GitHub downloads are blocked on the build machine.
 - The player's `SaveStatus` attribute is `Loading`, `Ready` or `Practice`. `SaveProblem` says why (`offline`, `locked`, `newer`, `damaged`). The screen from prompt 08 must show both.
@@ -53,6 +59,7 @@ Roblox Studio is not available on the build machine, so "tested" means tested in
 ## The user must do these in Studio
 - To test saving in Studio: publish the place, then turn on **Enable Studio Access to API Services** in Experience Settings > Security. Without it the game still runs, with an unsaved practice blob.
 - Follow `docs/IMPORT-GUIDE.md`. One pasted line turns all packed models into permanent assets.
+- Set the place's **maximum players to 6**. There is one pen per player, so anyone extra is turned away. The game warns in the Output window if this is wrong.
 - Avatar Settings: preset **Player Choice**, and avatar type **R15 and R6**, so nobody's avatar is changed. Scripts cannot set this.
 
 ## Known problems

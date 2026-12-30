@@ -1,0 +1,110 @@
+--!strict
+-- Everything the server tells players. Messages go out only when something changed. Coins tick up
+-- on the player's own screen between messages, from the income sent here.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Actors = require(script.Parent.Actors)
+local PlayerData = require(script.Parent.Parent.Data)
+local Economy = require(ReplicatedStorage.Shared.Logic.Economy)
+local Remotes = require(ReplicatedStorage.Shared.Remotes)
+
+local Broadcast = {}
+
+local pending: { [Player]: boolean } = {}
+
+local function foodList(actor: Actors.Actor): { number }
+	local foods = {}
+	for index, item in actor.Carry do
+		foods[index] = item.Food
+	end
+	return foods
+end
+
+local function meState(player: Player): any
+	local actor, data = Actors.get(player), PlayerData.get(player)
+	if not actor or not data then
+		return nil
+	end
+	return {
+		Pen = actor.Pen,
+		Coins = data.Coins,
+		Income = Economy.incomePerSecond(data.Blob, data.Trophies, false),
+		Growth = data.Blob.Growth,
+		Form = data.Blob.Form,
+		Slots = Economy.carrySlots(data.Upgrades.CarrySlots, 0),
+		Mode = actor.Mode,
+		Trophies = data.Trophies,
+	}
+end
+
+-- Several changes in one moment become one message.
+function Broadcast.me(player: Player)
+	if pending[player] then
+		return
+	end
+	pending[player] = true
+	task.defer(function()
+		pending[player] = nil
+		local state = meState(player)
+		if state and Actors.inServer(player) then
+			Remotes.get("Me"):FireClient(player, state)
+		end
+	end)
+end
+
+local function penState(actor: Actors.Actor): any
+	local data = PlayerData.get(actor.Player)
+	return {
+		UserId = actor.Player.UserId,
+		Name = actor.Player.DisplayName,
+		-- No growth yet means the save is still loading.
+		Growth = data and data.Blob.Growth,
+		Form = data and data.Blob.Form,
+		Trophies = data and data.Trophies,
+	}
+end
+
+function Broadcast.pen(actor: Actors.Actor)
+	Remotes.get("Pen"):FireAllClients(actor.Pen, penState(actor))
+end
+
+function Broadcast.penEmpty(pen: number)
+	Remotes.get("Pen"):FireAllClients(pen, nil)
+end
+
+function Broadcast.carry(actor: Actors.Actor)
+	Remotes.get("Carry"):FireAllClients(actor.Pen, foodList(actor))
+end
+
+function Broadcast.food(spot: number, food: number)
+	Remotes.get("Food"):FireAllClients(spot, food)
+end
+
+function Broadcast.fed(actor: Actors.Actor, foods: { number }, before: number, after: number)
+	Remotes.get("Fed"):FireAllClients(actor.Pen, foods, before, after)
+end
+
+function Broadcast.refused(player: Player, request: string, reason: string, spot: number?)
+	Remotes.get("Refused"):FireClient(player, request, reason, spot)
+end
+
+-- The whole picture, for someone who just started listening.
+function Broadcast.everything(player: Player, allFood: string)
+	Remotes.get("AllFood"):FireClient(player, allFood)
+	for _, actor in Actors.all() do
+		Remotes.get("Pen"):FireClient(player, actor.Pen, penState(actor))
+		if #actor.Carry > 0 then
+			Remotes.get("Carry"):FireClient(player, actor.Pen, foodList(actor))
+		end
+	end
+	Broadcast.me(player)
+end
+
+function Broadcast.start()
+	Players.PlayerRemoving:Connect(function(player)
+		pending[player] = nil
+	end)
+end
+
+return Broadcast

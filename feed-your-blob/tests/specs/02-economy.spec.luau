@@ -163,9 +163,28 @@ return function(test, expect)
 		expect.equal(Format.time(7260), "2h 1m")
 	end)
 
+	-- Seconds for a round trip, measured on the real map: walk in along the usual route, then hop
+	-- down and run straight back out. People also stop, look around and sneak, so add 40%.
+	local function tripTimes()
+		local Layout = load("Config/LayoutConfig")
+		local walk = Game.Movement.Walk.Speed
+		local yard = Layout.PenDistance - Game.Carry.FeedDistance
+		local trips = {}
+		for room, points in Layout.Routes do
+			local inward = yard
+			for index = 2, #points do inward += (points[index] - points[index - 1]).Magnitude end
+			local last, door = points[#points], points[1]
+			local outward = yard + math.sqrt((last.X - door.X) ^ 2 + (last.Z - door.Z) ^ 2) + last.Y / 4
+			trips[room] = (inward + outward) / walk * 1.4
+		end
+		print(string.format("      trips: floor %.0fs, counter %.0fs, fridge %.0fs, table %.0fs", trips.Floor, trips.Counter, trips.Fridge, trips.Table))
+		expect.truthy(trips.Floor < 35 and trips.Table < 95, "trips are too long")
+		return trips
+	end
+
 	-- Whole-game pacing, played by 240 pretend players of different skill.
 	test("pacing: 240 simulated players", function()
-		local TRIP = { Floor = 30, Counter = 50, Fridge = 65, Table = 80 }
+		local TRIP = tripTimes()
 		local pools = {}
 		for _, food in Food.List do
 			pools[food.Room] = pools[food.Room] or {}

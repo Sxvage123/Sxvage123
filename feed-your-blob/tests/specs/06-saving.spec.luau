@@ -8,8 +8,10 @@ return function(test, expect)
 	local function server(stores, options)
 		options = options or {}
 		options.stores, options.jobId = stores, options.jobId or "server"
-		local world = World.new(options):boot()
+		-- Only the saving system runs, so nothing else changes the numbers.
+		local world = World.new(options):boot(true)
 		world.PlayerData = world:asServer(function() return world:requireModule(world.server.Data) end)
+		world:asServer(function() world.PlayerData.start() end)
 		return world
 	end
 	local function data(world, player) return world.PlayerData.get(player) end

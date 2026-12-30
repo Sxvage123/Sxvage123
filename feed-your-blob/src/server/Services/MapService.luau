@@ -1,0 +1,70 @@
+--!strict
+-- Builds what players stand on, from LayoutConfig. Until the Blender kitchen exists these blocks
+-- are visible, gray and tagged "Placeholder".
+local CollectionService = game:GetService("CollectionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local LayoutConfig = require(ReplicatedStorage.Shared.Config.LayoutConfig)
+
+local MapService = {}
+
+local RAMP_THICKNESS = 3
+local spawns: { SpawnLocation } = {}
+
+local function block(name: string, cframe: CFrame, size: Vector3, visible: boolean, parent: Instance)
+	local part = Instance.new("Part")
+	part.Name = name
+	part.Anchored = true
+	part.Size = size
+	part.CFrame = cframe
+	part.TopSurface = Enum.SurfaceType.Smooth
+	part.BottomSurface = Enum.SurfaceType.Smooth
+	part.Color = Color3.fromRGB(163, 162, 165)
+	part.Material = Enum.Material.SmoothPlastic
+	part.CastShadow = visible
+	part.Transparency = if visible then 0 else 1
+	if visible then
+		CollectionService:AddTag(part, "Placeholder")
+	end
+	part.Parent = parent
+end
+
+function MapService.spawnFor(pen: number): SpawnLocation
+	return spawns[pen]
+end
+
+function MapService.start()
+	local folder = Instance.new("Model")
+	folder.Name = "Map"
+	-- Always sent in full: the ground must never be missing under a player on a slow phone.
+	folder.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+	for _, solid in LayoutConfig.Solids do
+		local size = solid.Max - solid.Min
+		block(solid.Name, CFrame.new(solid.Min + size / 2), size, not solid.Barrier, folder)
+	end
+	for _, ramp in LayoutConfig.Ramps do
+		local length = (ramp.To - ramp.From).Magnitude
+		local top = CFrame.lookAt((ramp.From + ramp.To) / 2, ramp.To)
+		local size = Vector3.new(ramp.Width, RAMP_THICKNESS, length)
+		block(ramp.Name, top * CFrame.new(0, -RAMP_THICKNESS / 2, 0), size, true, folder)
+	end
+	for index, pen in LayoutConfig.Pens do
+		local spawn = Instance.new("SpawnLocation")
+		spawn.Name = `Spawn{index}`
+		spawn.Anchored = true
+		spawn.CanCollide = false
+		spawn.CanTouch = false
+		spawn.CanQuery = false
+		spawn.Transparency = 1
+		spawn.Size = Vector3.new(6, 1, 6)
+		spawn.CFrame = CFrame.lookAt(pen.Spawn, pen.Center) * CFrame.new(0, 0.5, 0)
+		-- A spawn shield would show up on the player's avatar.
+		spawn.Duration = 0
+		spawn.Neutral = true
+		spawn.Parent = folder
+		spawns[index] = spawn
+	end
+	folder.Parent = workspace
+end
+
+return MapService

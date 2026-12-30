@@ -47,6 +47,4 @@ return {
 	ById = ById,
 	RespawnMin = 8,
 	RespawnMax = 15,
-	-- Enough for six players filling six slots without an empty room.
-	SpawnsPerRoom = { Floor = 24, Counter = 24, Fridge = 24, Table = 24 },
 }

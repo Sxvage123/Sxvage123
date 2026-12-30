@@ -2,6 +2,8 @@
 -- Every tunable number that is not about one food or one blob form.
 return {
 	MaxPlayers = 6,
+	-- Screens count coins up by themselves; this corrects any drift.
+	CoinSyncSeconds = 15,
 
 	Movement = {
 		-- Speeds in studs per second. "Noise" is per second while actually moving.
@@ -34,9 +36,22 @@ return {
 
 	Carry = {
 		StartSlots = 1,
+		-- Measured flat along the ground, plus a height limit so nobody grabs through a shelf.
+		-- Buttons light up a little earlier than the server's limit, to allow for lag.
 		GrabDistance = 14,
-		FeedDistance = 26,
+		GrabPromptDistance = 11,
+		GrabHeight = 14,
+		-- Reaches past the fence to where players arrive home, so running home is enough.
+		FeedDistance = 34,
+		FeedPromptDistance = 31,
+		FeedHeight = 24,
 		RequestsPerSecond = 12,
+	},
+
+	-- Catches teleport cheats: nobody covers ground faster than this between two actions.
+	AntiCheat = {
+		MaxSpeedMultiplier = 1.6,
+		SlackStuds = 25,
 	},
 
 	Upgrades = {

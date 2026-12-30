@@ -17,6 +17,38 @@ local EPOCH = 1767225600 -- a fixed start date keeps every run identical
 -- Counted across every world, because two real servers never make the same ID.
 local guidCount = 0
 
+-- Roblox's Random, with a fixed sequence so a failing test fails the same way every time.
+local randomCount = 0
+local Random = {}
+function Random.new(seed: number?): any
+	randomCount += 1
+	local state = ((seed or randomCount * 7919) * 48271 + 11) % 2147483647
+	if state == 0 then
+		state = 1
+	end
+	local self = {}
+	local function roll(): number
+		state = (state * 48271) % 2147483647
+		return state / 2147483647
+	end
+	for _ = 1, 5 do
+		roll()
+	end
+	function self:NextNumber(min: number?, max: number?): number
+		return (min or 0) + roll() * ((max or 1) - (min or 0))
+	end
+	function self:NextInteger(min: number, max: number): number
+		return min + math.floor(roll() * (max - min + 1))
+	end
+	function self:Shuffle(list: { any })
+		for index = #list, 2, -1 do
+			local other = self:NextInteger(1, index)
+			list[index], list[other] = list[other], list[index]
+		end
+	end
+	return self
+end
+
 -- Mesh data is large and never changes during a run, so read each file once.
 local textCache = {}
 local function readText(path: string): string
@@ -744,6 +776,7 @@ function World.buildEnvironment(self: any)
 		end,
 		Instance = { new = engine.publicNew },
 		Content = self.content,
+		Random = Random,
 	}
 	for name, value in roblox :: any do
 		if self.environment[name] == nil and type(value) ~= "function" then
@@ -772,7 +805,11 @@ function World.requireModule(self: any, module: any): any
 		return cached.value
 	end
 	context.modules[module] = { loading = true }
-	local value = self:run(engine.data[module].source, module:GetFullName(), module)()
+	local ok, value = pcall(self:run(engine.data[module].source, module:GetFullName(), module))
+	if not ok then
+		context.modules[module] = nil
+		error(`{module:GetFullName()} failed to load: {value}`, 0)
+	end
 	if value == nil then
 		error(`Module code did not return exactly one value: {module:GetFullName()}`, 0)
 	end
@@ -845,11 +882,14 @@ function World.runScripts(self: any, root: any, className: string, context: any)
 end
 
 -- Loads the whole game the same way default.project.json does, and starts the server.
-function World.boot(self: any)
+-- `skipScripts` loads the code without starting the game, to test one part by itself.
+function World.boot(self: any, skipScripts: boolean?)
 	self.shared = self:mount("src/shared", self:service("ReplicatedStorage"), "Shared")
 	self.server = self:mount("src/server", self:service("ServerScriptService"), "Server")
 	self.client = self:mount("src/client", self:service("StarterPlayer"), "Client")
-	self:runScripts(self.server, "Script", self.serverContext)
+	if not skipScripts then
+		self:runScripts(self.server, "Script", self.serverContext)
+	end
 	self:step(0.5)
 	return self
 end
@@ -896,17 +936,25 @@ function World.spawnCharacter(self: any, player: any)
 		local root = engine.create("Part")
 		root.Name = "HumanoidRootPart"
 		root.Size = Vector3.new(2, 2, 1) * scale
-		root.CFrame = CFrame.new(self.spawnPoint or Vector3.new(0, 3, 0))
+		local home = data[player].props.RespawnLocation
+		root.CFrame = if home and not options.ignoreRespawnLocation
+			then home.CFrame * CFrame.new(0, 3, 0)
+			else CFrame.new(self.spawnPoint or Vector3.new(0, 3, 0))
 		root.Parent = character
 		for _, name in if options.rig == "R6" then R6 else R15 do
 			local limb = engine.create(if options.rig == "R6" then "Part" else "MeshPart")
 			limb.Name = name
-			limb.CFrame = root.CFrame
+			-- Real proportions: the feet are 3 studs below the middle of the root part.
+			local height = if name == "Head" then 1.5 elseif name:find("Leg") then -2 else 0
+			limb.Size = (if name == "Head" then Vector3.new(1.2, 1.2, 1.2) else Vector3.new(1, 2, 1)) * scale
+			limb.CFrame = root.CFrame * CFrame.new(0, height * scale, 0)
 			limb.Parent = character
 		end
 		local humanoid = engine.create("Humanoid")
 		humanoid.WalkSpeed = 16
-		humanoid.HipHeight = 2 * scale
+		data[humanoid].props.Health = 100
+		-- Old-style R6 bodies really do report 0 here, even though they have legs.
+		humanoid.HipHeight = if options.rig == "R6" then 0 else 2 * scale
 		humanoid.Parent = character
 		local hat = engine.create("Accessory")
 		hat.Name = "TheirFavoriteHat"
@@ -923,7 +971,25 @@ function World.spawnCharacter(self: any, player: any)
 	end
 end
 
--- options: name, userId, rig ("R6" or "R15"), scale, runClient, passes
+-- The avatar dies, and Roblox brings it back a few seconds later.
+function World.kill(self: any, player: any)
+	local character = player.Character
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	self.instances.asHarness(function()
+		humanoid.Health = 0
+	end)
+	local died = self.instances.data[humanoid].events.Died
+	if died then
+		died:fire()
+	end
+	self.scheduler:push(self.scheduler.now + 5, function()
+		if self.clients[player] then
+			self:spawnCharacter(player)
+		end
+	end)
+end
+
+-- options: name, userId, rig ("R6" or "R15"), scale, runClient, passes, ignoreRespawnLocation
 function World.join(self: any, options: any?): any
 	options = options or {}
 	local engine = self.instances
@@ -948,6 +1014,9 @@ function World.join(self: any, options: any?): any
 	local added = data[self:service("Players")].events.PlayerAdded
 	if added then
 		added:fire(player)
+	end
+	if not self.clients[player] then
+		return player -- kicked while joining
 	end
 	self:spawnCharacter(player)
 	if options.runClient then

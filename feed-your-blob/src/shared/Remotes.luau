@@ -5,13 +5,19 @@ local RunService = game:GetService("RunService")
 
 local NAMES = {
 	-- client asks
-	"SetMode",
-	"Grab",
-	"Drop",
-	"Feed",
+	"Hello", -- () ready to listen; the server answers with the whole picture
+	"SetMode", -- (mode)
+	"Grab", -- (spot)
+	"Drop", -- () drops the last food picked up
+	"Feed", -- () feeds everything carried
 	-- server tells
-	"State",
-	"Effect",
+	"Me", -- (state) only to its owner
+	"Pen", -- (pen, state or nil) who has which pen, and their blob
+	"Food", -- (spot, food) one spot changed; food 0 is empty
+	"AllFood", -- (text) one byte per spot, sent once
+	"Carry", -- (pen, foods) what someone carries
+	"Fed", -- (pen, foods, growthBefore, growthAfter)
+	"Refused", -- (request, reason, spot) only to whoever asked
 }
 
 local Remotes = {}

@@ -1,9 +1,18 @@
 --!strict
--- Starts the server. Services are added here in order as each prompt builds them.
+-- Starts the server. The order matters: the map and food exist before anyone gets a pen, and
+-- saves load last, once everything that listens for them is ready.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 require(ReplicatedStorage.Shared.Remotes)
-local PlayerData = require(script.Parent.Data)
+local Services = script.Parent.Services
 
-PlayerData.start()
+require(Services.MapService).start()
+require(Services.FoodService).start()
+require(Services.Broadcast).start()
+require(Services.CarryService).start()
+require(Services.BlobService).start()
+require(Services.RequestService).start()
+require(Services.PenService).start()
+require(script.Parent.Data).start()
+
 print("Feed Your Blob: server ready")
