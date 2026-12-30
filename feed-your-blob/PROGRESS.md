@@ -7,8 +7,8 @@ Roblox Studio is not available on the build machine, so "tested" means tested in
 |---|---|---|---|
 | 01 | Foundation | Done | 8 tests, plus 11 deliberate breaks across 01 and 02, all caught |
 | 02 | Game math | Done | 14 tests, 240 simulated players |
-| 03 | Blob model | Next | |
-| 04 | Food models | Queued | |
+| 03 | Blob model | Done | Rendered and reviewed over 6 rounds, blink test, FBX re-imported and measured, 3 export tests |
+| 04 | Food models | Next | |
 | 05 | Getting models into Roblox | Queued | |
 | 06 | Saving | Queued | |
 | 07 | Core loop | Queued | |
@@ -30,6 +30,12 @@ Roblox Studio is not available on the build machine, so "tested" means tested in
 - First breakout in simulation: high skill 42 min, average 56, low 84. Trip times are guesses until someone plays it.
 - FBX is the import format: the importer puts named MeshParts straight inside one Model.
 - `AssetService:CreateMeshPartAsync` can build a MeshPart from an `EditableMesh` at runtime. Published games need "Allow Mesh / Image APIs" switched on, so imported assets stay the main path.
+
+- **Changed from DESIGN:** color is painted on the mesh (vertex colors) instead of using a palette texture. Roblox's docs recommend it for stylized games, and it means no texture uploads.
+- Part origins are pivots. `art/out/*.json` holds each part's offset and center, so the loader never relies on where the importer put things.
+- Eyelids: rest at 0, half shut near 60, fully closed at 128 degrees around X (Blender axes).
+- Blob add-ons are over DESIGN's 500 triangles (1,280 to 3,760). At most 6 blobs exist per server, so the whole set stays under 60,000.
+- Config is read by the Blender scripts through `tools/dump-config.luau`. Never retype a number in Python.
 
 ## The user must do these in Studio
 - Avatar Settings: preset **Player Choice**, and avatar type **R15 and R6**, so nobody's avatar is changed. Scripts cannot set this.
