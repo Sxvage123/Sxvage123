@@ -15,6 +15,7 @@ type RigData = {
 	CFrame: CFrame,
 	Scale: number,
 	Stretch: Vector3,
+	Color: Color3?,
 }
 export type Rig = typeof(setmetatable({} :: RigData, Rig))
 
@@ -30,6 +31,7 @@ function Rig.new(name: string, parts: { [string]: BasePart }, info: { [string]: 
 		CFrame = CFrame.identity,
 		Scale = 1,
 		Stretch = Vector3.one,
+		Color = nil :: Color3?,
 	}, Rig)
 	for partName, part in parts do
 		part.Name = partName
@@ -87,8 +89,19 @@ function Rig.stretchPart(self: Rig, name: string, stretch: Vector3)
 	end
 end
 
+-- Puts it into the world, or takes it out with nil. Free when it is there already.
+function Rig.show(self: Rig, parent: Instance?)
+	if self.Model.Parent ~= parent then
+		self.Model.Parent = parent
+	end
+end
+
 -- Only pieces painted for tinting take the color; eyes and mouths keep theirs.
 function Rig.tint(self: Rig, color: Color3)
+	if self.Color == color then
+		return
+	end
+	self.Color = color
 	for name, part in self.Parts do
 		if self.Info[name].Tint then
 			part.Color = color

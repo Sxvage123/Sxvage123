@@ -20,8 +20,8 @@ Roblox Studio is not available on the build machine, so "tested" means tested in
 | 13 | Progression | Done, not yet seen in Studio; the balance is only tested with pretend players | 35 new tests with the real buttons (from nothing to a second blob and back the next day, cheating, lag, lost messages, crashes, practice mode, every window on 7 kinds of screen), 60 pretend players for 6 blobs each, pictures of every window and of the show over 3 rounds; 53 deliberate breaks: 46 caught, 2 more after new tests, 4 showed useless lines that were deleted, 1 changed nothing |
 | 14 | Shop | Done, closed until you create the items (see `docs/SHOP-GUIDE.md`); not yet tried in Studio, where purchases can be tested for free | 33 new tests (the same receipt many times, leaving or crashing at any moment of a purchase, save failures, practice mode, two buyers at once, late answers from Roblox, every hat on every form, the whole window by thumb and gamepad), pictures of both pages on 4 screens over 2 rounds, 5 new Blender models; 57 deliberate breaks: 54 caught, 2 more after new tests, 1 showed a useless line that was deleted |
 | 15 | First 5 minutes | Done, not yet seen in Studio, and only tried by pretend kids | A pretend new player who only follows the arrows and presses what lights up: first bite after about 17 seconds, countertop after about 75, first food from it after about 105. Real kids will be slower. 27 new tests with the real buttons (steps mixed up, leaving at every step and coming back, two new players at once, lag, a stolen fry, the giant waking up in the middle, players from before the guide, people who asked for less motion). Pictures of every step on a small phone and a laptop, fixed over 4 rounds. 42 things broken on purpose: 38 caught at once, 3 after better tests, 1 showed a line nobody needed |
-| 16 | Game feel | Next | |
-| 17 | Bug hunt | Queued | |
+| 16 | Game feel | Done, but **nobody has heard or felt it yet**: the sounds are quiet until you upload them (see `docs/SOUND-GUIDE.md`), and buzzing needs a real phone | 23 own sounds made by script, checked by numbers and by the shape of their waves, not by ear. 35 new tests (every event plays its sound once, 200 events in one second, no sound numbers, no motor, Reduce Motion, somebody leaving mid-feast, work per frame with six players), pictures of 7 moments on a small phone and a laptop over 3 rounds; 59 deliberate breaks: 51 caught, 8 more after better tests |
+| 17 | Bug hunt | Next | |
 | 18 | Polish loop | Queued | |
 
 ## Facts worth remembering
@@ -101,11 +101,17 @@ Roblox Studio is not available on the build machine, so "tested" means tested in
 - Bug found and fixed: concave faces were triangulated with stale normals. The kit now fails if a face is split wrongly.
 - Config is read by the Blender scripts through `tools/dump-config.luau`. Never retype a number in Python.
 
+- **Sounds:** `audio/make.py` makes all 23 files. `SoundConfig` has one line per sound; without a number it is quiet or uses a sound that is part of Roblox. `Feel/init` connects what happens to `Feel/Sounds`, `Feel/Music` and `Feel/Buzz`. At most 12 effects at once; warnings always get through. The giant has no footsteps because he never leaves his chair.
+- **Bounces:** `Ui.bouncy(object).push(1.2)` makes anything on the screen jump and settle. Bounce words, not whole boxes, where a neighbor is close.
+- **Work per frame** (how many things change on one phone, six players with big blobs, `lune run tools/budget 20` lists them): by the blobs 182 before, 103 now; in the kitchen 203, now 75; on the countertop 95, now 69; giant awake 203, now 76. Things behind the camera move four times a second instead of sixty (`Views/Sight`). This counts work, not frame rate: only a real cheap phone can tell that.
+- While he is awake, a green arrow stands over the nearest hiding spot, and the guide's own arrows step aside.
+
 ## The user must do these in Studio
 - To test saving in Studio: publish the place, then turn on **Enable Studio Access to API Services** in Experience Settings > Security. Without it the game still runs, with an unsaved practice blob.
 - Follow `docs/IMPORT-GUIDE.md`. One pasted line turns all packed models into permanent assets.
 - Set the place's **maximum players to 6**. There is one pen per player, so anyone extra is turned away. The game warns in the Output window if this is wrong.
 - Avatar Settings: preset **Player Choice**, and avatar type **R15 and R6**, so nobody's avatar is changed. Scripts cannot set this.
+- To hear the game: upload the 23 files in `audio/out` and paste their numbers. `docs/SOUND-GUIDE.md` shows how.
 - To sell things: create 8 passes and 2 developer products and paste their numbers into `ShopConfig`. `docs/SHOP-GUIDE.md` lists every name and price. Until then the shop is hidden and the rest of the game works.
 
 ## Known problems
@@ -115,3 +121,4 @@ Roblox Studio is not available on the build machine, so "tested" means tested in
 - Something to spend coins on forever, once every upgrade is bought: decorations for the pen, or treats that make the blob grow faster for a while. This is the first thing to add if players come back for a second day.
 - A list of the best blob raisers (most trophies), in the yard.
 - A reward for a full blob book.
+- Buttons for music, sound and buzzing. Roblox's own menu has a volume slider, so for now that is enough.

@@ -25,6 +25,7 @@ local GiantView = {}
 GiantView.danger = nil :: string?
 GiantView.dangerChanged = Signal.new() -- (danger)
 GiantView.landed = Signal.new() -- (circle)
+GiantView.dodged = Signal.new() -- () the hand came for us and missed
 
 local Settings, Rules = ClientConfig.Giant, GameConfig.Giant
 local WARNING = "Warning"
@@ -36,13 +37,18 @@ type Hit = {
 	Aim: CFrame,
 	Rig: Rig.Rig?,
 	Live: boolean,
+	-- We stood in this one at some point.
+	Threat: boolean,
 }
 local slams: { Hit } = {}
+-- When he caught us last, in server time.
+local caughtAt = -math.huge
 
 local function finish(index: number)
 	local slam = table.remove(slams, index) :: Hit
 	slam.Live = false
 	if slam.Rig then
+		slam.Rig.Parts.Fill.Material = Enum.Material.SmoothPlastic
 		Pool.giveBack(WARNING, slam.Rig)
 	end
 end
@@ -50,7 +56,7 @@ end
 local function begin(circle: CFrame, hitAt: number)
 	local plan = GiantBody.plan(circle, hitAt)
 	GiantBody.swing(plan, workspace:GetServerTimeNow())
-	local slam: Hit = { Circle = circle, HitAt = hitAt, Aim = plan.Aim, Rig = nil, Live = true }
+	local slam: Hit = { Circle = circle, HitAt = hitAt, Aim = plan.Aim, Rig = nil, Live = true, Threat = false }
 	table.insert(slams, slam)
 	Pool.borrow(WARNING, function()
 		return slam.Live
@@ -72,6 +78,10 @@ local function drawWarning(slam: Hit, left: number, now: number)
 	-- Just above the ground, so the two surfaces do not fight.
 	rig:place(slam.Aim * CFrame.new(0, 0.1, 0), 1)
 	rig:stretchPart("Fill", Vector3.new(full, 1, full))
+	-- It lights up: now is the last moment to jump away.
+	if left < Settings.LastSeconds then
+		rig.Parts.Fill.Material = Enum.Material.Neon
+	end
 end
 
 function GiantView.slamCount(): number
@@ -92,6 +102,11 @@ function GiantView.start()
 		end
 	end)
 	State.slam:connect(begin)
+	State.caught:connect(function(pen: number)
+		if pen == State.myPen() then
+			caughtAt = workspace:GetServerTimeNow()
+		end
+	end)
 	Shake.start()
 
 	local before: Vector3?
@@ -111,6 +126,7 @@ function GiantView.start()
 				drawWarning(slam, left, now)
 				if me and Slam.reaches(slam.Circle, me, Rules.SlamRadius + Settings.DangerMargin) then
 					danger = "Move"
+					slam.Threat = true
 				elseif me and not danger and Slam.reaches(slam.Circle, me + velocity * left, Rules.HitRadius) then
 					danger = "Stop"
 				end
@@ -119,6 +135,14 @@ function GiantView.start()
 				Dust.puff(slam.Aim)
 				Shake.from(slam.Circle.Position)
 				GiantView.landed:fire(slam.Circle)
+				if slam.Threat then
+					-- The server says so if he got us, a moment later.
+					task.delay(Settings.DodgeWaitSeconds, function()
+						if slam.HitAt > caughtAt and State.giant.Phase == "Awake" then
+							GiantView.dodged:fire()
+						end
+					end)
+				end
 			end
 		end
 		if not danger and me and State.giant.Phase == "Awake" and LayoutConfig.isHidden(me) then

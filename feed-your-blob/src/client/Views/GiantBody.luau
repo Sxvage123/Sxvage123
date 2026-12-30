@@ -8,6 +8,7 @@ local LayoutConfig = require(ReplicatedStorage.Shared.Config.LayoutConfig)
 local Models = require(ReplicatedStorage.Shared.Models)
 local Pool = require(script.Parent.Pool)
 local Rig = require(ReplicatedStorage.Shared.Models.Rig)
+local Signal = require(ReplicatedStorage.Shared.Signal)
 
 local GiantBody = {}
 
@@ -22,6 +23,7 @@ local ROOT = LayoutConfig.Giant
 local PIECE = 10
 local CEILING = 140
 
+GiantBody.breathed = Signal.new() -- (mood) he starts to breathe in
 GiantBody.Names = { "Giant", "GiantHead", "GiantSleeve", "GiantElbow", "GiantForearm", "GiantHand", "GiantLeftHand", "Snore", "Dust" }
 
 type Look = { [string]: number }
@@ -229,7 +231,7 @@ local function drawSnores(it: Body, now: number)
 	for index, rig in it.Snores do
 		local age = (now + index * Settings.SnoreEvery) % Settings.SnoreSeconds / Settings.SnoreSeconds
 		local shown = mood == "Asleep" and look.LidL > 110
-		rig.Model.Parent = if shown then Pool.folder() else nil
+		rig:show(if shown then Pool.folder() else nil)
 		if shown then
 			local size = 0.6 + 1.7 * age
 			-- Fades by shrinking at the very end.
@@ -265,7 +267,11 @@ function GiantBody.update(delta: number, now: number)
 		swing = nil
 		swingFrom, swingBegan = REST_HAND, -math.huge
 	end
-	breath = (breath + delta / Settings.BreathSeconds[mood]) % 1
+	local breathed = breath + delta / Settings.BreathSeconds[mood]
+	breath = breathed % 1
+	if breathed >= 1 then
+		GiantBody.breathed:fire(mood)
+	end
 	-- In for a third of the time, out slowly.
 	local swell = if breath < 0.35 then smooth(breath / 0.35) else 1 - smooth((breath - 0.35) / 0.65)
 	local onBelly = ROOT.LookVector * swell * 1.2
@@ -284,6 +290,10 @@ function GiantBody.update(delta: number, now: number)
 	drawArm(it, swing and swing.Elbow)
 	drawHead(it, now, swell)
 	drawSnores(it, now)
+end
+
+function GiantBody.mouth(): Vector3
+	return NECK * Settings.Mouth
 end
 
 -- For tests and other views.

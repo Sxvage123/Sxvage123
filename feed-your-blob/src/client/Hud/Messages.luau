@@ -95,6 +95,8 @@ function Messages.new(parent: Instance)
 		Parent = parent,
 	}, { saving, pop, scale })
 
+	local bounce = Ui.bouncy(pop)
+
 	local view = {}
 	local latest = 0
 	local waiting: { string } = {}
@@ -126,6 +128,7 @@ function Messages.new(parent: Instance)
 		local mine = latest
 		popText.Text = text
 		pop.Visible = true
+		bounce.push(0.7)
 		task.delay(SHOW_SECONDS, function()
 			if latest == mine then
 				local after = table.remove(waiting, 1)

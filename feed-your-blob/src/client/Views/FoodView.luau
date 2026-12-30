@@ -11,12 +11,14 @@ local Interaction = require(script.Parent.Parent.Interaction)
 local LayoutConfig = require(ReplicatedStorage.Shared.Config.LayoutConfig)
 local Pool = require(script.Parent.Pool)
 local Rig = require(ReplicatedStorage.Shared.Models.Rig)
+local Sight = require(script.Parent.Sight)
 local State = require(script.Parent.Parent.State)
 
 local FoodView = {}
 
 local Settings = ClientConfig.Food
 local CHECK_EVERY = 0.25
+local FOOD_RADIUS = 6
 
 type Shown = { Food: number, Rig: Rig.Rig?, Near: boolean, Scale: number }
 local shown: { [number]: Shown } = {}
@@ -124,7 +126,7 @@ function FoodView.start()
 		local target = Interaction.target
 		local now = os.clock()
 		for spot, entry in shown do
-			if entry.Near then
+			if entry.Near and Sight.sees(LayoutConfig.Spots[spot].Position, FOOD_RADIUS) then
 				local aimed = target.Spot == spot and target.Kind == "Grab"
 				local goal = if aimed then Settings.TargetScale else 1
 				entry.Scale += (goal - entry.Scale) * math.min(1, delta * 12)
@@ -133,9 +135,10 @@ function FoodView.start()
 		end
 		local aimed = if target.Kind == "Grab" and target.Spot then shown[target.Spot] else nil
 		local rig = aimed and aimed.Rig
-		if highlight then
-			highlight.Enabled = rig ~= nil
-			highlight.Adornee = if rig then rig.Model else nil
+		local model = if rig then rig.Model else nil
+		if highlight and highlight.Adornee ~= model then
+			highlight.Enabled = model ~= nil
+			highlight.Adornee = model
 		end
 	end)
 end

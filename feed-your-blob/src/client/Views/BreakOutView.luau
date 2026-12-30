@@ -22,6 +22,8 @@ local BreakOutView = {}
 
 BreakOutView.watchingChanged = Signal.new() -- (watching) our own blob's show
 
+BreakOutView.smashed = Signal.new() -- (pen) the fence just flew apart
+
 local Settings = ClientConfig.BreakOut
 local PLANK = "Plank"
 local HOPS_AT = Settings.SwellSeconds
@@ -171,6 +173,7 @@ local function update(show: Show, now: number): boolean
 	if show.Stage == "Swell" and now >= HOPS_AT then
 		show.Stage = "Hop"
 		smash(show)
+		BreakOutView.smashed:fire(show.Pen)
 	end
 	local blob = show.Blob
 	if blob then

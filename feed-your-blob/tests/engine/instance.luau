@@ -106,6 +106,8 @@ function InstanceEngine.new(world: any)
 	engine.propertyInfo = propertyInfo
 	engine.data = data
 	engine.count = 0
+	-- When this is a table, it counts what gets set: "Fill.Size (Frame)" and how often it did nothing.
+	engine.sets = nil :: any
 
 	local EVENTS: { [string]: { string } } = {
 		Instance = { "ChildAdded", "ChildRemoved", "DescendantAdded", "DescendantRemoving", "Destroying", "AncestryChanged", "Changed", "AttributeChanged" },
@@ -618,6 +620,15 @@ function InstanceEngine.new(world: any)
 
 	function meta.__newindex(self, key, value)
 		local state = data[self]
+		if engine.sets then
+			local parent = state.parent and data[state.parent].name or "-"
+			local label = `{parent}/{state.name}.{key}`
+			local entry = engine.sets[label] or { Sets = 0, Same = 0 }
+			engine.sets[label] = entry
+			entry.Sets += 1
+			local old = if key == "Parent" then state.parent elseif key == "Name" then state.name else state.props[key]
+			if old == value then entry.Same += 1 end
+		end
 		if key == "Parent" then
 			if value ~= nil and not data[value] then
 				error(`invalid argument #3 (Instance expected, got {world.typeof(value)})`, 2)

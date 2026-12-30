@@ -3,6 +3,8 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local ClientConfig = require(ReplicatedStorage.Shared.Config.ClientConfig)
+local Sounds = require(script.Parent.Parent.Feel.Sounds)
+local Spring = require(script.Parent.Spring)
 
 local Ui = {}
 
@@ -69,6 +71,14 @@ function Ui.text(properties: { [string]: any }): any
 	return label
 end
 
+-- Lets a box wobble around its middle.
+function Ui.bouncy(object: GuiObject): Spring.Spring
+	local size = Ui.make("UIScale", { Name = "Bounce", Parent = object })
+	return Spring.new(function(value)
+		size.Scale = value
+	end)
+end
+
 -- The game's own coin. Newer emoji are missing on older phones.
 function Ui.coin(size: number, properties: { [string]: any }?): any
 	local coin = Ui.frame({
@@ -116,7 +126,12 @@ function Ui.button(properties: { [string]: any }, press: () -> ()): Button
 	button.InputEnded:Connect(function()
 		face.Position = UDim2.fromOffset(0, 0)
 	end)
-	button.Activated:Connect(press)
+	local bounce = Ui.bouncy(face)
+	button.Activated:Connect(function()
+		bounce.push(0.92)
+		Sounds.play("Tap")
+		press()
+	end)
 	local view = { Button = button, Label = label }
 	function view.show(text: string, color: string)
 		label.Text = text

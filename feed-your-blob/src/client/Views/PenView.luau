@@ -234,14 +234,14 @@ local function moveArrow(now: number)
 	-- A new player who should fetch food must not run to the blob instead.
 	local isAway = goal ~= nil and goal.Kind == "Food"
 	if not pen or not info or pens[pen].Show or isAway then
-		rig.Model.Parent = nil
+		rig:show(nil)
 		return
 	end
 	local over = BlobPose.height(info.Growth or 0) + Settings.ArrowOver
 	local hop = math.abs(math.sin(now * Settings.ArrowSpeed)) * Settings.ArrowHop
 	local frame = LayoutConfig.penFrame(LayoutConfig.Pens[pen])
 	rig:place(frame * CFrame.new(0, over + hop, 0), Settings.ArrowScale)
-	rig.Model.Parent = Pool.folder()
+	rig:show(Pool.folder())
 end
 
 local function movePathArrows(now: number, viewer: Vector3?)
@@ -253,7 +253,7 @@ local function movePathArrows(now: number, viewer: Vector3?)
 	local gap = (Settings.PathTo - Settings.PathFrom) / Settings.PathArrows
 	for index, rig in pathArrows do
 		if not place or not near or Guide.isOn() then
-			rig.Model.Parent = nil
+			rig:show(nil)
 			continue
 		end
 		local way = (place.Spawn - door).Unit
@@ -261,7 +261,7 @@ local function movePathArrows(now: number, viewer: Vector3?)
 		local along = Settings.PathFrom + (index - 1) * gap + (if home then shift else gap - shift)
 		rig:place(CFrame.lookAlong(door + way * along + Vector3.new(0, 0.13, 0), if home then way else -way))
 		rig:tint(if home then Settings.Colors[pen :: number] else Settings.ArrowColor)
-		rig.Model.Parent = Pool.folder()
+		rig:show(Pool.folder())
 	end
 end
 

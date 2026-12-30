@@ -27,13 +27,20 @@ local beacon: Highlight?
 local chevrons: { Rig.Rig } = {}
 local panUntil = 0
 
+-- While he is awake only one arrow counts: the one over the nearest hiding spot.
+local function goalNow(viewer: Vector3?): Guide.Goal?
+	local isHunted = State.giant.Phase == "Awake" and viewer and LayoutConfig.isInside(viewer)
+	return if isHunted then nil else Guide.goal
+end
+
 local function moveArrow(now: number)
-	local goal, rig, viewer = Guide.goal, arrow, Interaction.myPosition()
+	local rig, viewer = arrow, Interaction.myPosition()
+	local goal = goalNow(viewer)
 	if not rig then
 		return
 	end
 	if not goal or goal.Kind ~= "Food" or not viewer or Cutscene.eye then
-		rig.Model.Parent = nil
+		rig:show(nil)
 		return
 	end
 	local far = math.min(1, (goal.At - viewer).Magnitude / Settings.ArrowFarStuds)
@@ -43,11 +50,11 @@ local function moveArrow(now: number)
 	local flat = Vector3.new(viewer.X, goal.At.Y, viewer.Z)
 	local facing = if (flat - goal.At).Magnitude > 0.5 then CFrame.lookAt(goal.At, flat) else CFrame.new(goal.At)
 	rig:place(facing + Vector3.new(0, Settings.ArrowOver * size + hop, 0), size)
-	rig.Model.Parent = Pool.folder()
+	rig:show(Pool.folder())
 end
 
 local function moveChevrons(now: number)
-	local goal, path = Guide.goal, Guide.path
+	local goal, path = goalNow(Interaction.myPosition()), Guide.path
 	local pen = State.myPen()
 	local color = if goal and goal.Kind == "Home" and pen then PenSettings.Colors[pen] else PenSettings.ArrowColor
 	local length = if goal then Route.length(path) else 0
@@ -62,7 +69,7 @@ local function moveChevrons(now: number)
 		end
 		local ground = if spot then LayoutConfig.groundUnder(spot + Vector3.new(0, 2, 0)) else nil
 		if not ground or not way then
-			rig.Model.Parent = nil
+			rig:show(nil)
 			continue
 		end
 		-- They grow in front of the feet and shrink away at the end.
@@ -70,12 +77,12 @@ local function moveChevrons(now: number)
 		local up = ground.UpVector
 		local ahead = way - up * way:Dot(up)
 		if ahead.Magnitude < 0.05 then
-			rig.Model.Parent = nil
+			rig:show(nil)
 			continue
 		end
 		rig:place(CFrame.lookAlong(ground.Position + up * 0.16, ahead.Unit, up), size * Settings.ChevronScale)
 		rig:tint(color)
-		rig.Model.Parent = Pool.folder()
+		rig:show(Pool.folder())
 	end
 end
 
@@ -169,8 +176,9 @@ function GuideView.start()
 		local now = os.clock()
 		moveArrow(now)
 		moveChevrons(now)
-		if beacon then
-			beacon.Enabled = arrow ~= nil and arrow.Model.Parent ~= nil
+		local isShown = arrow ~= nil and arrow.Model.Parent ~= nil
+		if beacon and beacon.Enabled ~= isShown then
+			beacon.Enabled = isShown
 		end
 	end)
 

@@ -11,6 +11,7 @@ local LayoutConfig = require(ReplicatedStorage.Shared.Config.LayoutConfig)
 local Pool = require(script.Parent.Pool)
 local Rig = require(ReplicatedStorage.Shared.Models.Rig)
 local Signal = require(ReplicatedStorage.Shared.Signal)
+local State = require(script.Parent.Parent.State)
 
 local HideoutView = {}
 
@@ -20,6 +21,8 @@ HideoutView.insideChanged = Signal.new() -- (hideout or nil)
 
 local Settings = ClientConfig.Hideouts
 local rigs: { [number]: Rig.Rig } = {}
+-- Bounces over the nearest hiding spot while he is awake.
+local arrow: Rig.Rig?
 local clear: { [number]: number } = {}
 local plain: { [number]: Model } = {}
 
@@ -58,7 +61,44 @@ local function setClear(index: number, amount: number)
 	end
 end
 
+local function pointToNearest(me: Vector3?, now: number)
+	local rig = arrow
+	if not rig then
+		return
+	end
+	local isHunted = State.giant.Phase == "Awake" and me and not HideoutView.inside and LayoutConfig.isInside(me)
+	local nearest, away = nil :: LayoutConfig.Hideout?, math.huge
+	if isHunted and me then
+		for _, spot in LayoutConfig.Hideouts do
+			local far = (spot.Position - me).Magnitude
+			-- One on another floor is further than it looks.
+			far += math.abs(spot.Position.Y - me.Y) * 3
+			if far < away then
+				nearest, away = spot, far
+			end
+		end
+	end
+	local parent = if nearest then Pool.folder() else nil
+	rig:show(parent)
+	if nearest then
+		local hop = math.abs(math.sin(now * Settings.ArrowSpeed)) * Settings.ArrowHop
+		local at = nearest.Position + Vector3.new(0, Settings.ArrowOver + hop, 0)
+		-- Always seen from its broad side.
+		local flat = Vector3.new((me :: Vector3).X, at.Y, (me :: Vector3).Z)
+		rig:place(
+			if (flat - at).Magnitude > 0.5 then CFrame.lookAt(at, flat) else CFrame.new(at),
+			Settings.ArrowScale
+		)
+	end
+end
+
 function HideoutView.start()
+	Pool.borrow("Arrow", function()
+		return true
+	end, function(rig)
+		rig:tint(Settings.SafeColor)
+		arrow = rig
+	end)
 	for index, spot in LayoutConfig.Hideouts do
 		buildPlain(index, spot)
 		Pool.borrow(`Hideout_{spot.Look}`, function()
@@ -78,8 +118,14 @@ function HideoutView.start()
 		end)
 	end
 
+	local glowAt = 0
 	RunService.PreRender:Connect(function(delta)
 		local me = Interaction.myPosition()
+		-- The glow is so slow that ten times a second looks the same.
+		local isGlowDue = os.clock() >= glowAt
+		if isGlowDue then
+			glowAt = os.clock() + Settings.GlowEvery
+		end
 		local inside: number? = nil
 		local pulse = 0.5 + 0.5 * math.sin(os.clock() * math.pi * 2 / Settings.PulseSeconds)
 		for index, spot in LayoutConfig.Hideouts do
@@ -93,7 +139,7 @@ function HideoutView.start()
 				setClear(index, if math.abs(next - goal) < 0.01 then goal else next)
 			end
 			local rig = rigs[index]
-			if rig then
+			if rig and (isGlowDue or inside ~= HideoutView.inside) then
 				local color = if inside == index then Settings.SafeColor else Settings.Color
 				rig.Parts.Glow.Color = color:Lerp(Color3.new(1, 1, 1), pulse * Settings.PulseAmount)
 			end
@@ -102,6 +148,7 @@ function HideoutView.start()
 			HideoutView.inside = inside
 			HideoutView.insideChanged:fire(inside)
 		end
+		pointToNearest(me, os.clock())
 	end)
 end
 

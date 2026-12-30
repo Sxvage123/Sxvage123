@@ -14,6 +14,7 @@ local Models = require(ReplicatedStorage.Shared.Models)
 local Pool = require(script.Parent.Pool)
 local Rig = require(ReplicatedStorage.Shared.Models.Rig)
 local Shop = require(ReplicatedStorage.Shared.Logic.Shop)
+local Sight = require(script.Parent.Sight)
 local State = require(script.Parent.Parent.State)
 
 local BlobView = {}
@@ -22,6 +23,7 @@ local Settings, Drop, Sad = ClientConfig.Blob, ClientConfig.BreakOut, ClientConf
 -- Pens where the first food ever is flying toward the blob.
 local firstBites: { [number]: boolean } = {}
 local random = Random.new()
+local UNSEEN_EVERY = ClientConfig.Sight.UnseenEvery
 
 -- Something on the body: the flames of its form, a hat, a skin. `Up` lifts it, on a 10 stud blob.
 type Extra = { Name: string, Rig: Rig.Rig?, Up: number }
@@ -39,6 +41,8 @@ type Blob = {
 	GulpAt: number,
 	BlinkAt: number,
 	Phase: number,
+	-- When it was last moved.
+	DrawnAt: number,
 }
 local blobs: { [number]: Blob } = {}
 -- Pens where a new blob is about to drop in, and when.
@@ -160,6 +164,7 @@ local function refresh(pen: number)
 			GulpAt = -math.huge,
 			BlinkAt = os.clock() + random:NextNumber(Settings.BlinkEveryMin, Settings.BlinkEveryMax),
 			Phase = pen * 1.3,
+			DrawnAt = os.clock(),
 		}
 		blobs[pen] = made
 		Pool.borrow("Blob", function()
@@ -291,13 +296,20 @@ function BlobView.start()
 			end
 		end
 	end)
-	RunService.PreRender:Connect(function(delta)
+	RunService.PreRender:Connect(function()
 		local viewer = Interaction.myPosition()
 		local now = os.clock()
 		for pen, blob in blobs do
-			local far = viewer and (LayoutConfig.Pens[pen].Center - viewer).Magnitude > Settings.AnimateDistance
-			if not far or arrivals[pen] then
-				animate(pen, blob, now, delta)
+			local center = LayoutConfig.Pens[pen].Center
+			local away = if viewer then (center - viewer).Magnitude else 0
+			local isBusy = arrivals[pen] ~= nil or now - blob.GulpAt < Settings.GulpSeconds
+			local every = if isBusy then 0
+				elseif not Sight.sees(center + Vector3.new(0, blob.Height / 2, 0), blob.Height) then UNSEEN_EVERY
+				elseif away > Settings.CalmDistance then Settings.CalmEvery
+				else 0
+			if (away <= Settings.AnimateDistance or arrivals[pen]) and now - blob.DrawnAt >= every then
+				animate(pen, blob, now, math.min(now - blob.DrawnAt, 0.5))
+				blob.DrawnAt = now
 			end
 		end
 	end)

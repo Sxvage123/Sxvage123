@@ -1,0 +1,27 @@
+--!strict
+-- How long each sound is, in seconds. Written by audio/make.py.
+return {
+	Tap = 0.09,
+	Grab = 0.20,
+	Drop = 0.17,
+	Gulp = 0.32,
+	Happy = 0.70,
+	Cry = 1.70,
+	SizeUp = 1.75,
+	Coins = 0.52,
+	Buy = 0.80,
+	No = 0.30,
+	Snore = 4.00,
+	Growl = 2.20,
+	Sneeze = 2.05,
+	Whoosh = 0.75,
+	Slam = 1.35,
+	Alert = 0.26,
+	Caught = 1.35,
+	Phew = 0.60,
+	Pot = 1.00,
+	BreakOut = 2.90,
+	MusicYard = 18.46,
+	MusicHouse = 20.00,
+	MusicDanger = 12.97,
+}

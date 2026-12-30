@@ -28,6 +28,7 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Shop = require(ReplicatedStorage.Shared.Logic.Shop)
 local ShopWindow = require(script.Windows.ShopWindow)
 local Slots = require(script.Slots)
+local Sounds = require(script.Parent.Feel.Sounds)
 local State = require(script.Parent.State)
 local TopBar = require(script.TopBar)
 local Ui = require(script.Ui)
@@ -273,12 +274,19 @@ function Hud.start()
 		local text = Messages.forRefusal(request, reason, spot)
 		if text then
 			messages.pop(text)
+			Sounds.play("No")
 		end
 	end)
 
 	local function updateNoise()
 		local here = Interaction.myPosition()
-		topBar.updateNoise(here ~= nil and LayoutConfig.isInside(here))
+		local inside = here ~= nil and LayoutConfig.isInside(here)
+		topBar.updateNoise(inside)
+		-- Starts long before he stirs. Only for people who are in there with him.
+		local giant, Noise = State.giant, GameConfig.Noise
+		local isSafe = isShowOn() or giant.Ends ~= nil and giant.Phase == "Asleep"
+		local heat = math.clamp((State.noise - Noise.StirAt / 2) / (Noise.Max - Noise.StirAt / 2), 0, 1)
+		alarm.setHeat(if not inside or isSafe then 0 elseif giant.Phase == "Awake" then 1 else heat)
 	end
 	State.noiseChanged:connect(updateNoise)
 	State.giantChanged:connect(function(before)
@@ -293,6 +301,9 @@ function Hud.start()
 		end
 	end)
 	GiantView.dangerChanged:connect(showAlarm)
+	GiantView.dodged:connect(function()
+		alarm.phew()
+	end)
 	State.brokeOut:connect(function(pen)
 		local info = State.pens[pen]
 		if info and pen ~= State.myPen() then

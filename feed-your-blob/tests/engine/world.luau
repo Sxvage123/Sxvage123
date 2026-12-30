@@ -762,9 +762,40 @@ function World.buildServices(self: any)
 			data[tween].run = (data[tween].run or 0) + 1
 		end,
 	}
+	-- What each player heard and felt, in order.
+	self.heard, self.felt = {}, {}
 	methods.Sound = {
 		Play = function(sound)
 			data[sound].plays = (data[sound].plays or 0) + 1
+			local context = scheduler.current
+			local parent = data[sound].parent
+			table.insert(self.heard, {
+				Player = context and context.player, Name = data[sound].name, At = scheduler.now, Pitch = sound.PlaybackSpeed,
+				Place = if parent and data[parent].className == "Attachment" then parent.Position else nil, Sound = sound,
+			})
+		end,
+		Stop = function(sound)
+			data[sound].stops = (data[sound].stops or 0) + 1
+		end,
+	}
+	methods.ContentProvider = {
+		PreloadAsync = function(_, list)
+			if self.preloadFails then
+				error("could not load", 0)
+			end
+			self.preloaded = list
+		end,
+	}
+	methods.HapticEffect = {
+		Play = function(effect)
+			if self.noHaptics then
+				error("Haptics are not available", 0)
+			end
+			if not data[effect].parent then
+				error("a HapticEffect does nothing outside of the world", 0)
+			end
+			local context = scheduler.current
+			table.insert(self.felt, { Player = context and context.player, Type = effect.Type.Name, At = scheduler.now })
 		end,
 		Stop = function() end,
 	}
@@ -971,6 +1002,15 @@ function World.boot(self: any, skipScripts: boolean?)
 		config.source = config.source:gsub("RobloxId = 0", function()
 			id += 1
 			return `RobloxId = {id}`
+		end)
+	end
+	if self.options.sounds then
+		-- Same for the uploaded sounds: 501, 502 and so on.
+		local config = self.instances.data[self.shared.Config.SoundConfig]
+		local id = 500
+		config.source = config.source:gsub("SoundId = 0", function()
+			id += 1
+			return `SoundId = {id}`
 		end)
 	end
 	if not skipScripts then

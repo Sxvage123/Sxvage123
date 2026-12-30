@@ -124,6 +124,10 @@ local function write(world, player, name, camera)
 			Radius = corner and math.min(corner.Scale * math.min(item.W, item.H) + corner.Offset * item.Scale, math.min(item.W, item.H) / 2) or 0,
 			Strokes = strokes, Picture = object:GetAttribute("Picture"),
 		}
+		local gradient = object:FindFirstChildOfClass("UIGradient")
+		if gradient then
+			entry.Fade = gradient.Rotation
+		end
 		if entry.Picture then
 			-- Only a silhouette when the picture is tinted dark.
 			entry.Dark = object.ImageColor3.G < 0.5
@@ -136,6 +140,10 @@ local function write(world, player, name, camera)
 		end
 		table.insert(hud, entry)
 	end
+
+	local root = player.Character.HumanoidRootPart
+	local eye = camera and camera.From or (root.CFrame * CFrame.new(3, 7, 17)).Position
+	local at = camera and camera.At or (root.CFrame * CFrame.new(0, 1.5, -6)).Position
 
 	local parts = {}
 	local Pool = client(world, player, world.client.Views.Pool)
@@ -163,9 +171,25 @@ local function write(world, player, name, camera)
 		end
 	end
 
-	local root = player.Character.HumanoidRootPart
-	local eye = camera and camera.From or (root.CFrame * CFrame.new(3, 7, 17)).Position
-	local at = camera and camera.At or (root.CFrame * CFrame.new(0, 1.5, -6)).Position
+	-- Words that float in the world, such as "+3", behind the rest of the screen.
+	local view = CFrame.lookAt(eye, at)
+	for _, gui in mine:GetDescendants() do
+		if gui.ClassName == "BillboardGui" and gui.Enabled and gui.Name == "Bite" then
+			local place = view:PointToObjectSpace(gui.Adornee.Position + gui.StudsOffsetWorldSpace)
+			local label = gui:FindFirstChildOfClass("TextLabel")
+			if place.Z < 0 then
+				local perStud = screen.Height / 2 / math.tan(math.rad(35)) / -place.Z
+				local wide, high = gui.Size.X.Offset, gui.Size.Y.Offset
+				table.insert(hud, 1, {
+					Name = "Bite", Class = "TextLabel", Order = 0, Scale = 1, X = screen.Width / 2 + place.X * perStud - wide / 2,
+					Y = screen.Height / 2 - place.Y * perStud - high / 2, W = wide, H = high, Background = { 0, 0, 0 }, BackgroundOpacity = 0,
+					Radius = 0, Strokes = { { Thickness = 3, Color = color(label.UIStroke.Color) } }, Text = label.Text, TextSize = label.TextSize,
+					TextColor = color(label.TextColor3), Align = "Center", TextOpacity = 1 - label.TextTransparency,
+				})
+			end
+		end
+	end
+
 	fs.writeFile(`{OUT}/{name}.json`, serde.encode("json", {
 		Name = name, Screen = screen, Hud = hud, Parts = parts, Lamps = lamps,
 		Eye = { eye.X, eye.Y, eye.Z }, LookAt = { at.X, at.Y, at.Z },
@@ -601,6 +625,81 @@ for index, moment in { 0.9, 1.5, 2.2, 3.1, 4.05, 4.6 } do
 			return { From = place.Position, At = (place * CFrame.new(0, 0, -30)).Position }
 		end,
 	})
+end
+
+local function useIt(world, player)
+	if world.clients[player].screen.Input == "Touch" then world:tap(player, "Main") else world:keyDown(player, "E") world:step(0.05) end
+end
+-- One picture of a moment that should feel good: a bite, the last step before he wakes, a close call.
+local function moment(name, screen, options)
+	Scenes[name] = function()
+		local world = start()
+		local player = world:join({ runClient = true, screen = screen, name = "Me" })
+		world:step(7)
+		world:asServer(function() world.PlayerData.get(player).Tutorial = 6 end)
+		give(world, player, { Growth = options.Growth or 210, Coins = 1840, CarrySlots = 3 })
+		if options.Carry then carry(world, player, options.Carry) end
+		local at, look = options.At(world, player)
+		stand(world, player, at, look)
+		world:step(options.Settle or 1.2)
+		options.Then(world, player)
+		local root = player.Character.HumanoidRootPart
+		write(world, player, name, options.Film and options.Film(world, player)
+			or { From = (root.CFrame * CFrame.new(3, 7, 17)).Position, At = (root.CFrame * CFrame.new(0, 1.5, -6)).Position })
+	end
+end
+local function wakeHim(world) world:asServer(function() world:requireModule(world.server.Services.GiantService).wake() end) end
+local function atMyBlob(world, player)
+	local pen = world.Layout.Pens[world.Actors.get(player).Pen]
+	return pen.Spawn, pen.Center
+end
+local function slamAt(world, at, seconds)
+	world:asServer(function()
+		world.Broadcast.slam(world.Layout.groundUnder(at + Vector3.new(0, 3, 0)), world:service("Workspace"):GetServerTimeNow() + 2)
+	end)
+	world:step(seconds)
+end
+for _, screen in { "SmallPhone", "Laptop" } do
+	local small = screen:lower()
+	local snacks = { "Donut", "Cupcake", "Chili", "Cookie" }
+	moment(`feel_bite_{small}`, screen, { At = atMyBlob, Carry = snacks, Then = function(world, player)
+		useIt(world, player)
+		world:step(0.72)
+	end })
+	moment(`feel_grown_{small}`, screen, { At = atMyBlob, Growth = 148, Carry = snacks, Then = function(world, player)
+		useIt(world, player)
+		world:step(1.05)
+	end })
+	moment(`feel_grab_{small}`, screen, { At = function(world)
+		local place = world.Layout.Spots[nearest(world, "Floor", Vector3.new(14, 0, 60))].Position
+		return place + Vector3.new(1, 0, 6), place
+	end, Then = function(world, player)
+		useIt(world, player)
+		world:step(0.03)
+	end, Settle = 0.4 })
+	moment(`feel_heat_{small}`, screen, { At = function() return Vector3.new(30, 0, 50), Vector3.new(-60, 0, 5) end, Then = function(world)
+		world:asServer(function()
+			world.Broadcast.noise(88)
+			world.Broadcast.giant({ Phase = "Stirring" })
+		end)
+		world:step(0.7)
+	end })
+	moment(`feel_run_{small}`, screen, { At = function() return Vector3.new(44, 0, 66), Vector3.new(46, 0, 22) end, Then = function(world)
+		wakeHim(world)
+		world:step(1)
+	end })
+	moment(`feel_last_{small}`, screen, { At = function() return Vector3.new(30, 0, 50), Vector3.new(-60, 0, 5) end, Then = function(world)
+		wakeHim(world)
+		world:step(0.5)
+		slamAt(world, Vector3.new(20, 0, 46), 1.75)
+	end })
+	moment(`feel_phew_{small}`, screen, { At = function() return Vector3.new(30, 0, 50), Vector3.new(-60, 0, 5) end, Then = function(world, player)
+		wakeHim(world)
+		world:step(0.5)
+		slamAt(world, Vector3.new(30, 0, 50), 0.6)
+		stand(world, player, Vector3.new(42, 0, 66), Vector3.new(20, 0, 40))
+		world:step(1.9)
+	end })
 end
 
 local filter = process.args[1]

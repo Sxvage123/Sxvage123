@@ -19,6 +19,8 @@ local Actions = {}
 Actions.mode = "Walk" :: Mode
 Actions.modeChanged = Signal.new() -- (mode)
 Actions.carryChanged = Signal.new() -- () what we show in our own hands changed
+Actions.grabbed = Signal.new() -- () something just went into our hands
+Actions.dropped = Signal.new() -- ()
 Actions.feeding = Signal.new() -- (foods) we just threw these to the blob
 Actions.refused = Signal.new() -- (request, reason, spot) worth telling the player about
 
@@ -102,6 +104,7 @@ function Actions.grab(spot: number)
 	Remotes.get("Grab"):FireServer(spot)
 	State.foodChanged:fire(spot)
 	changed()
+	Actions.grabbed:fire()
 	task.delay(ClientConfig.PredictionSeconds, forget, item)
 end
 
@@ -208,6 +211,7 @@ end
 function Actions.drop()
 	if #Actions.carrying() > 0 and not feedAt then
 		Remotes.get("Drop"):FireServer()
+		Actions.dropped:fire()
 	end
 end
 

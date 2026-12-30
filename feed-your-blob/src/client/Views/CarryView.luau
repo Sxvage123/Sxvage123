@@ -17,11 +17,11 @@ local State = require(script.Parent.Parent.State)
 
 local CarryView = {}
 
-CarryView.swallowed = Signal.new() -- (pen) one piece of food reached the blob
+CarryView.swallowed = Signal.new() -- (pen, food) one piece of food reached the blob
 
 local Settings, Feeding = ClientConfig.Carry, ClientConfig.Feeding
 
-type Item = { Food: number, Rig: Rig.Rig?, Position: Vector3, Scale: number, Goal: number, Live: boolean }
+type Item = { Food: number, Rig: Rig.Rig?, Position: Vector3, Scale: number, Goal: number, Live: boolean, Born: number }
 type Flying = { Item: Item, Pen: number, From: Vector3, To: Vector3, Start: number }
 
 local trails: { [number]: { Item } } = {}
@@ -45,7 +45,7 @@ end
 
 local function newItem(food: number, position: Vector3): Item
 	local item: Item =
-		{ Food = food, Rig = nil, Position = position, Scale = 1, Goal = fullScale(food), Live = true }
+		{ Food = food, Rig = nil, Position = position, Scale = 1, Goal = fullScale(food), Live = true, Born = os.clock() }
 	Pool.borrow(FoodPose.get(food).Name, function()
 		return item.Live
 	end, function(rig)
@@ -63,7 +63,7 @@ local function discard(item: Item)
 	end
 end
 
-local function draw(item: Item, facing: Vector3, now: number)
+local function draw(item: Item, facing: Vector3, now: number, hop: number?, stretch: Vector3?)
 	if item.Rig then
 		local pose = FoodPose.get(item.Food)
 		local flat = Vector3.new(facing.X, item.Position.Y, facing.Z)
@@ -73,7 +73,7 @@ local function draw(item: Item, facing: Vector3, now: number)
 		local wobble = math.sin(now * 3 + item.Food) * 0.12
 		-- Positions are the middle of the food, models start at their feet.
 		local down = (pose.Lift - pose.Middle) * item.Scale
-		item.Rig:place(turn * CFrame.new(0, down + wobble, 0) * pose.Tilt, item.Scale)
+		item.Rig:place(turn * CFrame.new(0, down + wobble + (hop or 0), 0) * pose.Tilt, item.Scale, stretch)
 	end
 end
 
@@ -182,7 +182,13 @@ function CarryView.start()
 				end
 				item.Position = item.Position:Lerp(goal, follow)
 				item.Scale += (item.Goal - item.Scale) * follow
-				draw(item, viewer, now)
+				local age = (now - item.Born) / Settings.PopSeconds
+				if age < 1 then
+					local up = 1 + math.sin(age * math.pi * 2) * (1 - age) * Settings.PopStretch
+					draw(item, viewer, now, math.sin(age * math.pi) * Settings.PopHop, Vector3.new(2 - up, up, 2 - up))
+				else
+					draw(item, viewer, now)
+				end
 			end
 		end
 		for index = #flying, 1, -1 do
@@ -191,7 +197,7 @@ function CarryView.start()
 			if progress >= 1 then
 				table.remove(flying, index)
 				discard(flight.Item)
-				CarryView.swallowed:fire(flight.Pen)
+				CarryView.swallowed:fire(flight.Pen, flight.Item.Food)
 			elseif progress > 0 then
 				local arc = math.sin(progress * math.pi) * Feeding.ArcHeight
 				flight.Item.Position = flight.From:Lerp(flight.To, progress) + Vector3.new(0, arc, 0)

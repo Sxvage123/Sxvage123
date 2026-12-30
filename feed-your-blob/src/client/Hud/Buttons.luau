@@ -6,6 +6,8 @@ local Actions = require(script.Parent.Parent.Actions)
 local FoodConfig = require(ReplicatedStorage.Shared.Config.FoodConfig)
 local Guide = require(script.Parent.Parent.Guide)
 local Interaction = require(script.Parent.Parent.Interaction)
+local Sounds = require(script.Parent.Parent.Feel.Sounds)
+local Spring = require(script.Parent.Spring)
 local Ui = require(script.Parent.Ui)
 
 local Buttons = {}
@@ -49,22 +51,27 @@ local function touchButton(parent: Instance, name: string, icon: string, words: 
 	local grow = Ui.make("UIScale", { Parent = button })
 	local view = { Button = button, Label = label, Picture = picture, Edge = edge }
 	local squeeze, beat = 1, 1
-	function view.beat(size: number)
-		beat = size
+	local bounce = Spring.new(function(size)
+		squeeze = size
 		grow.Scale = squeeze * beat
+	end)
+	function view.beat(size: number)
+		if beat ~= size then
+			beat = size
+			grow.Scale = squeeze * beat
+		end
 	end
 	-- Act on touch down, not on release: it feels instant.
 	button.InputBegan:Connect(function(input)
 		if isPress(input) then
-			squeeze = 0.9
-			view.beat(beat)
+			bounce.rest(0.9)
+			bounce.push(0.86)
 			press()
 		end
 	end)
 	button.InputEnded:Connect(function(input)
 		if isPress(input) then
-			squeeze = 1
-			view.beat(beat)
+			bounce.rest(1)
 		end
 	end)
 	function view.place(circle: any)
@@ -102,9 +109,11 @@ function Buttons.new(parent: Instance)
 	})
 	local main = touchButton(touch, "Main", "✋", "GRAB", Interaction.press)
 	local sprint = touchButton(touch, "Sprint", "👟", "RUN", function()
+		Sounds.play("Tap")
 		Actions.toggleMode("Sprint")
 	end)
 	local sneak = touchButton(touch, "Sneak", "🤫", "SNEAK", function()
+		Sounds.play("Tap")
 		Actions.toggleMode("Sneak")
 	end)
 	local drop = touchButton(touch, "Drop", "⬇️", "DROP", Actions.drop)

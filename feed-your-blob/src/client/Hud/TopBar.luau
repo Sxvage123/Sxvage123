@@ -1,6 +1,7 @@
 --!strict
 -- Top middle: coins, how close the blob is to its next size, and the noise meter.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 
 local Actions = require(script.Parent.Parent.Actions)
 local BlobConfig = require(ReplicatedStorage.Shared.Config.BlobConfig)
@@ -15,11 +16,13 @@ local TopBar = {}
 
 local WIDTH = HudLayout.TopWidth
 local COINS_WIDTH = 164
+local BAR_SECONDS = 0.4
 
 function TopBar.new(parent: Instance)
 	local coins = Ui.text({
 		Name = "Coins",
-		Position = UDim2.fromOffset(42, 3),
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.fromOffset(42, 15),
 		Size = UDim2.new(1, -50, 0, 24),
 		TextSize = 24,
 		TextXAlignment = Enum.TextXAlignment.Left,
@@ -66,7 +69,8 @@ function TopBar.new(parent: Instance)
 	}, { Ui.round(10) })
 	local size = Ui.text({
 		Name = "Size",
-		Position = UDim2.fromOffset(12, 0),
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(0, 12, 0.5, 0),
 		Size = UDim2.new(0.44, -12, 1, 0),
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextSize = 21,
@@ -145,10 +149,52 @@ function TopBar.new(parent: Instance)
 		Parent = parent,
 	}, { coinPill, bar, noise, scale })
 
+	-- The words jump, not their boxes, so nothing bumps into its neighbor.
+	local coinsBounce, sizeBounce = Ui.bouncy(coins), Ui.bouncy(size)
+
 	local view = {}
 
 	function view.place(layout: any)
 		scale.Scale = layout.Scale
+	end
+
+	-- What the coin counter says, on its way to what we really have.
+	local counted: number?
+	-- What the bar shows, and is moving to.
+	local shownSize, shownFill = nil :: number?, -1
+	local moves = 0
+
+	local function moveFill(goal: number, seconds: number)
+		TweenService
+			:Create(fill, TweenInfo.new(seconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+				Size = UDim2.fromScale(goal, 1),
+			})
+			:Play()
+	end
+
+	-- Fills up smoothly. At a new size it runs all the way to the end first, then starts over.
+	local function showGrowth(now: number, goal: number)
+		local before = shownSize
+		if before == now and shownFill == goal then
+			return
+		end
+		shownSize, shownFill = now, goal
+		moves += 1
+		if not before or now < before then
+			fill.Size = UDim2.fromScale(goal, 1)
+		elseif now == before then
+			moveFill(goal, BAR_SECONDS)
+		else
+			local mine = moves
+			moveFill(1, BAR_SECONDS / 2)
+			sizeBounce.push(1.3)
+			task.delay(BAR_SECONDS / 2 + 0.05, function()
+				if moves == mine then
+					fill.Size = UDim2.fromScale(0.08, 1)
+					moveFill(goal, BAR_SECONDS)
+				end
+			end)
+		end
 	end
 
 	function view.setQuiet(on: boolean)
@@ -156,7 +202,19 @@ function TopBar.new(parent: Instance)
 	end
 
 	function view.tick()
-		local text = Format.short(math.floor(Actions.purse()))
+		-- Spending shows at once. A big sum counts up, faster the more it is.
+		local purse = Actions.purse()
+		local income = if State.me then State.me.Income else 0
+		local before = counted or purse
+		if purse > before + income * 2 + 5 then
+			if purse - before > purse * 0.05 then
+				coinsBounce.push(1.15)
+			end
+			counted = before + (purse - before) * 0.35
+		else
+			counted = purse
+		end
+		local text = Format.short(math.floor(counted :: number))
 		if coins.Text ~= text then
 			coins.Text = text
 		end
@@ -177,7 +235,7 @@ function TopBar.new(parent: Instance)
 		size.Text = `Size {now}`
 		toGo.Text = if after then `{Format.short(math.ceil(after.Growth - me.Growth))} to go` else "BREAK OUT!"
 		-- A sliver always shows, so an empty bar still reads as a bar.
-		fill.Size = UDim2.fromScale(if after then math.max(0.08, progress) else 1, 1)
+		showGrowth(now, if after then math.max(0.08, progress) else 1)
 	end
 
 	-- The noise meter. Hidden outside the house, except while he is awake: then everyone should know.

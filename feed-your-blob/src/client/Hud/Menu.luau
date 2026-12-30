@@ -3,6 +3,8 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shop = require(ReplicatedStorage.Shared.Logic.Shop)
+local Sounds = require(script.Parent.Parent.Feel.Sounds)
+local Spring = require(script.Parent.Spring)
 local Ui = require(script.Parent.Ui)
 
 local Menu = {}
@@ -72,10 +74,22 @@ function Menu.new(parent: Instance, press: (string) -> ())
 			dot,
 			scale,
 		})
+		local item = { Button = button, Dot = dot, Cap = cap, Key = key, Scale = 1, Entry = entry, Index = index }
+		local size = 1
+		local bounce = Spring.new(function(value)
+			size = value
+			scale.Scale = item.Scale * size
+		end)
+		function item.place(layoutScale: number)
+			item.Scale = layoutScale
+			scale.Scale = item.Scale * size
+		end
 		button.Activated:Connect(function()
+			bounce.push(0.86)
+			Sounds.play("Tap")
 			press(entry.Name)
 		end)
-		buttons[entry.Name] = { Button = button, Dot = dot, Cap = cap, Key = key, Scale = scale, Entry = entry, Index = index }
+		buttons[entry.Name] = item
 	end
 
 	local view = {}
@@ -84,7 +98,7 @@ function Menu.new(parent: Instance, press: (string) -> ())
 		local place = layout.Menu
 		for _, item in buttons do
 			item.Button.Position = UDim2.fromOffset(place.X + (item.Index - 1) * (place.Size + place.Gap), place.Y)
-			item.Scale.Scale = place.Size / SIZE
+			item.place(place.Size / SIZE)
 		end
 	end
 

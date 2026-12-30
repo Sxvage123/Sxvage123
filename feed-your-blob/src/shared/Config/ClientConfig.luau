@@ -32,6 +32,10 @@ return {
 		-- Height of the middle of the food compared to the middle of the avatar.
 		Height = -0.9,
 		FollowSpeed = 11,
+		-- Food jumps into the trail, long and thin on the way up, flat when it arrives.
+		PopSeconds = 0.38,
+		PopHop = 2.6,
+		PopStretch = 0.38,
 		-- Each piece reacts a little later than the one before, so they bob along in a wave.
 		SlowerEach = 0.9,
 		-- After a teleport, food just appears in place.
@@ -43,6 +47,34 @@ return {
 		Stagger = 0.09,
 		ArcHeight = 7,
 	},
+
+	-- Things outside this angle from the middle of the picture count as unseen (a wide phone shows about
+	-- 57 to each side). They move only a few times per second.
+	Sight = { HalfDegrees = 72, UnseenEvery = 0.25 },
+
+	-- Crumbs and "+3" at every bite.
+	Bites = {
+		SeeDistance = 150,
+		Crumbs = 9,
+		CrumbsOthers = 4,
+		CrumbSize = 1.1,
+		Colors = {
+			Plain = Color3.fromRGB(255, 205, 96),
+			Toxic = Color3.fromRGB(126, 224, 92),
+			Fire = Color3.fromRGB(255, 122, 48),
+			Frost = Color3.fromRGB(150, 224, 255),
+			Gold = Color3.fromRGB(255, 226, 84),
+		},
+		Seconds = 1.1,
+		FadeAt = 0.7,
+		Rise = 6,
+		TextSize = 36,
+		TextColor = Color3.fromRGB(255, 255, 255),
+		EdgeColor = Color3.fromRGB(43, 33, 64),
+	},
+
+	-- Buttons and boxes on the screen that wobble when something happens to them.
+	Bounce = { Stiffness = 420, Damping = 20 },
 
 	Blob = {
 		-- Part of the way to the next size is shown right away, so every bite is visible. The rest
@@ -59,6 +91,9 @@ return {
 		GulpSeconds = 0.35,
 		GulpAmount = 0.16,
 		AnimateDistance = 160,
+		-- Blobs further away than this breathe a little less smoothly. Nobody can tell.
+		CalmDistance = 60,
+		CalmEvery = 1 / 25,
 		PropellerSpeed = 7,
 		-- Trips around the color wheel per second.
 		RainbowSpeed = 0.12,
@@ -76,6 +111,10 @@ return {
 		-- Under tables it slides in from the side instead, from this far away.
 		HandReach = 38,
 		MarkHeight = 5,
+		-- The circle lights up this long before the hand is there.
+		LastSeconds = 0.4,
+		-- No word from the server after this long: he missed.
+		DodgeWaitSeconds = 0.4,
 		-- Warn a little outside the circle too.
 		DangerMargin = 1,
 
@@ -123,6 +162,10 @@ return {
 
 	-- The whole view jolts a little when his hand lands nearby. Off for people who ask for less motion.
 	Shake = { Seconds = 0.35, Studs = 0.55, Degrees = 0.9, NearDistance = 20, FarDistance = 130, PerSecond = 34 },
+
+	-- The red glow around the screen: how much of the screen it covers, how strong it gets, breaths per
+	-- second, and how long "PHEW!" stays.
+	Alarm = { GlowDepth = 0.13, GlowStrength = 0.7, BreathSlow = 0.7, BreathFast = 1.9, PhewSeconds = 0.9 },
 
 	Caught = { FadeInSeconds = 0.25, HoldSeconds = 0.5, FadeOutSeconds = 0.5 },
 
@@ -232,9 +275,15 @@ return {
 		SafeColor = Color3.fromRGB(104, 235, 130),
 		PulseSeconds = 1.6,
 		PulseAmount = 0.35,
+		GlowEvery = 0.1,
 		-- While you are inside, your own cup turns to glass on your screen so you can still see yourself.
 		SeeThrough = 0.72,
 		FadeSpeed = 9,
+		-- The green arrow over the nearest one while he is awake.
+		ArrowOver = 14,
+		ArrowScale = 1.5,
+		ArrowHop = 2.4,
+		ArrowSpeed = 5,
 	},
 
 	Pots = {

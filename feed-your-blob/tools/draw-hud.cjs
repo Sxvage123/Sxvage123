@@ -29,6 +29,8 @@ function html(shot, pictures) {
     const border = o.Class === 'TextLabel' ? null : o.Strokes[0];
     const edge = o.Class === 'TextLabel' ? o.Strokes[0] : null;
     let style = `left:${o.X}px;top:${o.Y}px;width:${o.W}px;height:${o.H}px;border-radius:${o.Radius}px;background:${rgba(o.Background, o.BackgroundOpacity)};`;
+    // A fade goes from full color to nothing, at Roblox's angle (0 is left to right).
+    if (o.Fade !== undefined) style += `background:linear-gradient(${o.Fade + 90}deg,${rgba(o.Background, o.BackgroundOpacity)},${rgba(o.Background, 0)});`;
     if (border) style += `box-shadow:0 0 0 ${border.Thickness}px ${rgba(border.Color)};`;
     let inside = '';
     if (o.Text) {

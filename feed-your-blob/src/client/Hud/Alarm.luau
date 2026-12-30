@@ -1,7 +1,9 @@
 --!strict
 -- The two things that must be impossible to miss: "MOVE!" or "STOP!" when the hand is coming for you, and the
 -- fade to dark when it got you. Whoever hides while he is awake sees "SAFE!".
+local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local ClientConfig = require(ReplicatedStorage.Shared.Config.ClientConfig)
@@ -9,7 +11,16 @@ local Ui = require(script.Parent.Ui)
 
 local Alarm = {}
 
-local WORDS = { Move = "MOVE!", Stop = "STOP!", Safe = "SAFE!" }
+local WORDS = { Move = "MOVE!", Stop = "STOP!", Safe = "SAFE!", Phew = "PHEW!" }
+
+-- Which edge each piece of the glow sits on, and which way it fades out.
+local DEEP = ClientConfig.Alarm.GlowDepth
+local SIDES = {
+	{ At = Vector2.new(0, 0), Size = UDim2.fromScale(1, DEEP), Turn = 90 },
+	{ At = Vector2.new(0, 1), Size = UDim2.fromScale(1, DEEP), Turn = -90 },
+	{ At = Vector2.new(0, 0), Size = UDim2.fromScale(DEEP, 1), Turn = 0 },
+	{ At = Vector2.new(1, 0), Size = UDim2.fromScale(DEEP, 1), Turn = 180 },
+}
 
 function Alarm.new(parent: Instance, playerGui: Instance)
 	local scale = Ui.make("UIScale", {})
@@ -17,7 +28,7 @@ function Alarm.new(parent: Instance, playerGui: Instance)
 	local move = Ui.make("Frame", {
 		Name = "Move",
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.42),
+		Position = UDim2.fromScale(0.5, 0.46),
 		Size = UDim2.fromOffset(240, 64),
 		BackgroundTransparency = 1,
 		Visible = false,
@@ -41,6 +52,28 @@ function Alarm.new(parent: Instance, playerGui: Instance)
 		Visible = false,
 		Parent = cover,
 	}, { Ui.round(20), Ui.outline(10, Ui.color("Danger")) })
+	-- Behind the buttons, so they stay easy to read.
+	local behind = Ui.make("ScreenGui", {
+		Name = "Heat",
+		ResetOnSpawn = false,
+		DisplayOrder = -1,
+		ScreenInsets = Enum.ScreenInsets.None,
+		Parent = playerGui,
+	})
+	-- Red creeps in from the edges with the noise, on the way to waking him.
+	local glow: { Frame } = {}
+	for index, side in SIDES do
+		glow[index] = Ui.make("Frame", {
+			Name = "Glow",
+			AnchorPoint = side.At,
+			BackgroundColor3 = Ui.color("Danger"),
+			BorderSizePixel = 0,
+			Position = UDim2.fromScale(side.At.X, side.At.Y),
+			Size = side.Size,
+			Visible = false,
+			Parent = behind,
+		}, { Ui.make("UIGradient", { Rotation = side.Turn, Transparency = NumberSequence.new(0, 1) }) })
+	end
 	local caughtText = Ui.text({ Name = "Words", TextSize = 34, Edge = 0, TextTransparency = 1, Text = "Caught! Back home you go..." })
 	local dark = Ui.frame({
 		Name = "Dark",
@@ -58,12 +91,64 @@ function Alarm.new(parent: Instance, playerGui: Instance)
 		caughtText.TextSize = 34 * layout.Scale
 	end
 
-	function view.setDanger(danger: string?)
-		move.Visible = danger ~= nil
-		edge.Visible = danger == "Move"
-		words.Text = WORDS[danger or "Move"]
-		words.TextColor3 = Ui.color(if danger == "Safe" then "Growth" else "Coin")
+	local bounce = Ui.bouncy(words)
+	local current: string?, phews = nil, 0
+	local function show(what: string?)
+		move.Visible = what ~= nil
+		if what then
+			words.Text = WORDS[what]
+			words.TextColor3 = Ui.color(if what == "Safe" or what == "Phew" then "Growth" else "Coin")
+			bounce.push(if what == "Safe" then 0.8 else 1.35)
+		end
 	end
+
+	function view.setDanger(danger: string?)
+		if danger ~= current then
+			current = danger
+			phews += 1
+			show(danger)
+			edge.Visible = danger == "Move"
+		end
+	end
+
+	-- That was close.
+	function view.phew()
+		if current == "Move" or current == "Stop" then
+			return
+		end
+		phews += 1
+		local mine = phews
+		show("Phew")
+		task.delay(ClientConfig.Alarm.PhewSeconds, function()
+			if phews == mine then
+				show(current)
+			end
+		end)
+	end
+
+	-- `heat` goes from 0, all is calm, to 1, he wakes up any moment.
+	local fear, phase = 0, 0
+	function view.setHeat(heat: number)
+		if (fear > 0) ~= (heat > 0) then
+			for _, side in glow do
+				side.Visible = heat > 0
+			end
+		end
+		fear = heat
+	end
+	RunService.PreRender:Connect(function(delta)
+		if fear <= 0 then
+			return
+		end
+		-- Breathes faster the worse it gets. The phase moves on by itself, so it never jumps.
+		local Settings = ClientConfig.Alarm
+		phase += delta * (Settings.BreathSlow + (Settings.BreathFast - Settings.BreathSlow) * fear)
+		local breath = if GuiService.ReducedMotionEnabled then 0.5 else 0.5 + 0.5 * math.sin(phase * math.pi * 2)
+		local clear = 1 - Settings.GlowStrength * fear * (0.6 + 0.4 * breath)
+		for _, side in glow do
+			side.BackgroundTransparency = clear
+		end
+	end)
 
 	local fades = 0
 	function view.caught()

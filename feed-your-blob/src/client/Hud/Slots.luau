@@ -10,7 +10,7 @@ local Slots = {}
 
 local SIZE, GAP = HudLayout.SlotSize, HudLayout.SlotGap
 
-type Slot = { Frame: any, Food: number?, Icon: ViewportFrame? }
+type Slot = { Frame: any, Food: number?, Icon: ViewportFrame?, Bounce: any }
 
 function Slots.new(parent: Instance)
 	local scale = Ui.make("UIScale", {})
@@ -30,14 +30,14 @@ function Slots.new(parent: Instance)
 			(table.remove(slots) :: Slot).Frame:Destroy()
 		end
 		while #slots < count do
-			table.insert(slots, {
-				Frame = Ui.frame({
-					Name = `Slot{#slots + 1}`,
-					Size = UDim2.fromOffset(SIZE, SIZE),
-					BackgroundTransparency = 0.45,
-					Parent = holder,
-				}, { Ui.round(14), Ui.outline(2.5, Color3.new(1, 1, 1)) }),
-			})
+			local frame = Ui.frame({
+				Name = `Slot{#slots + 1}`,
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Size = UDim2.fromOffset(SIZE, SIZE),
+				BackgroundTransparency = 0.45,
+				Parent = holder,
+			}, { Ui.round(14), Ui.outline(2.5, Color3.new(1, 1, 1)) })
+			table.insert(slots, { Frame = frame, Bounce = Ui.bouncy(frame) })
 		end
 		local rows = math.ceil(count / perRow)
 		local across = math.min(count, perRow)
@@ -47,8 +47,8 @@ function Slots.new(parent: Instance)
 			local inRow = math.min(count - row * perRow, perRow)
 			local left = (index - 1) % perRow - inRow / 2
 			-- The first row is the lowest one, and short rows are centered.
-			slot.Frame.AnchorPoint = Vector2.new(0, 1)
-			slot.Frame.Position = UDim2.new(0.5, left * (SIZE + GAP) + GAP / 2, 1, -row * (SIZE + GAP))
+			slot.Frame.Position =
+				UDim2.new(0.5, left * (SIZE + GAP) + (GAP + SIZE) / 2, 1, -row * (SIZE + GAP) - SIZE / 2)
 		end
 	end
 
@@ -88,6 +88,7 @@ function Slots.new(parent: Instance)
 					local icon = FoodIcon.new(food)
 					icon.Parent = slot.Frame
 					slot.Icon = icon
+					slot.Bounce.push(1.28)
 				end
 				slot.Frame.BackgroundTransparency = if food then 0.15 else 0.45
 			end
