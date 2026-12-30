@@ -414,7 +414,9 @@ function InstanceEngine.new(world: any)
 		copyState.name = state.name
 		copyState.props = table.clone(state.props)
 		copyState.attributes = table.clone(state.attributes)
-		copyState.tags = table.clone(state.tags)
+		for tag in state.tags do
+			world.collection.add(copy, tag)
+		end
 		copyState.source = state.source
 		local map = { [self] = copy }
 		for _, child in state.children do
@@ -489,7 +491,7 @@ function InstanceEngine.new(world: any)
 	local function pivotOf(self): any
 		local state = data[self]
 		if isA(state.className, "BasePart") then
-			return state.props.CFrame or CFrame.new()
+			return (state.props.CFrame or CFrame.new()) * (state.props.PivotOffset or CFrame.new())
 		end
 		local primary = state.props.PrimaryPart
 		if primary then
@@ -571,13 +573,14 @@ function InstanceEngine.new(world: any)
 		elseif key == "Parent" then
 			return state.parent
 		end
-		if methods[key] then
-			return methods[key]
-		end
+		-- A class's own version wins, such as EditableMesh:Destroy().
 		for owner, set in classMethods do
 			if set[key] and isA(state.className, owner) then
 				return set[key]
 			end
+		end
+		if methods[key] then
+			return methods[key]
 		end
 		if hasEvent(state.className, key) then
 			return eventOf(self, key)

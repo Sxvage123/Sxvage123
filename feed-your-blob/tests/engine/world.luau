@@ -14,6 +14,13 @@ World.__index = World
 local CFrame, Vector3 = roblox.CFrame, roblox.Vector3
 local EPOCH = 1767225600 -- a fixed start date keeps every run identical
 
+-- Mesh data is large and never changes during a run, so read each file once.
+local textCache = {}
+local function readText(path: string): string
+	textCache[path] = textCache[path] or fs.readFile(path)
+	return textCache[path]
+end
+
 -- What survives a trip through a RemoteEvent, following Roblox's rules.
 local function overTheWire(world: any, value: any, depth: number?): any
 	local kind = type(value)
@@ -202,7 +209,7 @@ function World.buildServices(self: any)
 			return self.isStudio
 		end,
 		IsRunning = function()
-			return true
+			return not self.isEdit
 		end,
 	}
 	local run = self:service("RunService")
@@ -221,7 +228,14 @@ function World.buildServices(self: any)
 
 	methods.CollectionService = {
 		GetTagged = function(_, tag)
-			return table.clone(self.collection.sets[tag] or {})
+			-- Like Roblox, only things that are actually in the game count.
+			local found = {}
+			for _, instance in self.collection.sets[tag] or {} do
+				if instance:IsDescendantOf(self.game) then
+					table.insert(found, instance)
+				end
+			end
+			return found
 		end,
 		HasTag = function(_, instance, tag)
 			return data[instance].tags[tag] == true
@@ -391,6 +405,154 @@ function World.buildServices(self: any)
 		end,
 	}
 
+	-- Meshes -----------------------------------------------------------------------------------
+	-- Set to "denied" (published game without the setting) or "budget" (phone out of memory).
+	self.meshMode = "ok"
+	self.meshesAlive = 0
+	self.uploads = {}
+	local function meshBounds(mesh)
+		local low, high
+		for _, vertex in data[mesh].mesh.Vertex do
+			low = if low then low:Min(vertex) else vertex
+			high = if high then high:Max(vertex) else vertex
+		end
+		return low, high
+	end
+	local function meshAllowed()
+		if self.meshMode == "denied" then
+			error("EditableMesh is not enabled for this experience", 0)
+		end
+	end
+	local content = {
+		none = { SourceType = "None" },
+		fromObject = function(object)
+			assert(object ~= nil, "Content.fromObject needs an object")
+			return { SourceType = "Object", Object = object }
+		end,
+		fromUri = function(uri)
+			return { SourceType = "Uri", Uri = uri }
+		end,
+		fromAssetId = function(id)
+			return { SourceType = "Uri", Uri = `rbxassetid://{id}` }
+		end,
+	}
+	self.content = content
+	methods.EditableMesh = {
+		BatchAdd = function(mesh, attribute, values, alphas)
+			local kind = attribute.Name
+			local store = data[mesh].mesh
+			local list = store[kind]
+			assert(list, `BatchAdd does not support {kind}`)
+			local ids = {}
+			for index, value in values do
+				if kind == "Vertex" or kind == "Normal" then
+					assert(typeof(value) == "Vector3" and value == value, `{kind} {index} is not a valid Vector3`)
+				elseif kind == "Color" then
+					assert(typeof(value) == "Color3", `Color {index} is not a Color3`)
+					assert(alphas and #alphas == #values, "colors need a matching list of alphas")
+				elseif kind == "Face" then
+					assert(#value == 3 or #value == 4, "a face needs 3 or 4 corners")
+					local seen = {}
+					for _, id in value do
+						assert(store.Vertex[id], `face {index} uses a vertex that does not exist`)
+						assert(not seen[id], `face {index} uses the same vertex twice`)
+						seen[id] = true
+					end
+				end
+				store.nextId += 1
+				list[store.nextId] = value
+				ids[index] = store.nextId
+			end
+			local vertices, faces = 0, 0
+			for _ in store.Vertex do vertices += 1 end
+			for _ in store.Face do faces += 1 end
+			assert(vertices <= 60000 and faces <= 20000, "mesh is over Roblox's limits")
+			return ids
+		end,
+		BatchSetFaceAttributes = function(mesh, faceIds, lists)
+			local store = data[mesh].mesh
+			assert(#faceIds == #lists, "face and attribute lists differ in length")
+			for index, faceId in faceIds do
+				assert(store.Face[faceId], "unknown face")
+				for _, id in lists[index] do
+					local kind = if store.Normal[id] then "Normal" elseif store.Color[id] then "Color" else nil
+					assert(kind, "unknown normal or color ID")
+					store.corners[kind] = store.corners[kind] or {}
+					store.corners[kind][faceId] = lists[index]
+				end
+			end
+		end,
+		RemoveUnused = function()
+			return {}
+		end,
+		Destroy = function(mesh)
+			if not data[mesh].gone then
+				data[mesh].gone = true
+				self.meshesAlive -= 1
+			end
+		end,
+	}
+	methods.AssetService = {
+		CreateEditableMesh = function()
+			meshAllowed()
+			if self.meshMode == "budget" or self.meshesAlive >= (self.options.meshBudget or math.huge) then
+				return nil
+			end
+			local mesh = engine.create("EditableMesh")
+			data[mesh].mesh = { Vertex = {}, Normal = {}, Color = {}, Face = {}, corners = {}, nextId = 1000 }
+			self.meshesAlive += 1
+			return mesh
+		end,
+		CreateDataModelContentAsync = function(_, source)
+			meshAllowed()
+			self.task.wait(0.01)
+			local results = self.environment.Enum.CreateContentResult
+			if self.options.noOpaqueMeshes then
+				return results.StorageLimitExceeded, content.none
+			end
+			local low, high = meshBounds(source.Object)
+			return results.Success, { SourceType = "Opaque", low = low, high = high }
+		end,
+		CreateMeshPartAsync = function(_, source, options)
+			self.task.wait(0.01)
+			local low, high
+			if source.SourceType == "Object" then
+				meshAllowed()
+				assert(not data[source.Object].gone, "the EditableMesh was already destroyed")
+				low, high = meshBounds(source.Object)
+			elseif source.SourceType == "Opaque" then
+				low, high = source.low, source.high
+			else
+				local upload = self.uploads[source.Uri]
+				assert(upload, `failed to load {source.Uri}`)
+				low, high = upload.low, upload.high
+			end
+			if source.SourceType ~= "Uri" and scheduler.current.isServer and not self.isEdit then
+				error("CHECKERBOARD: runtime meshes built on the server do not reach players", 0)
+			end
+			local part = engine.create("MeshPart")
+			data[part].props.Size = high - low
+			data[part].props.MeshContent = source
+			for key, value in options or {} do
+				data[part].props[key] = value
+			end
+			return part
+		end,
+		CreatePlatformContentAsync = function(_, mesh, _, options)
+			assert(self.isEdit, "UnsupportedContext")
+			self.task.wait(0.1)
+			self.uploadCalls = (self.uploadCalls or 0) + 1
+			local failure = self.uploadFailure and self.uploadFailure(self.uploadCalls, options.Name)
+			if failure then
+				error(failure, 0)
+			end
+			local low, high = meshBounds(mesh)
+			local uri = `rbxassetid://{1000 + self.uploadCalls}&version=1`
+			self.uploads[uri] = { name = options.Name, low = low, high = high }
+			return content.fromUri(uri)
+		end,
+	}
+
 	-- Marketplace ------------------------------------------------------------------------------
 	self.ownedPasses = {}
 	self.prompts = {}
@@ -538,6 +700,7 @@ function World.buildEnvironment(self: any)
 			return self:requireModule(module)
 		end,
 		Instance = { new = engine.publicNew },
+		Content = self.content,
 	}
 	for name, value in roblox :: any do
 		if self.environment[name] == nil and type(value) ~= "function" then
@@ -606,6 +769,10 @@ function World.mount(self: any, path: string, parent: any, name: string): any
 				child = script(full, "LocalScript", (entry:gsub("%.client%.luau$", "")))
 			elseif entry:match("%.luau$") then
 				child = script(full, "ModuleScript", (entry:gsub("%.luau$", "")))
+			elseif entry:match("%.txt$") then
+				child = engine.create("StringValue")
+				engine.data[child].name = entry:gsub("%.txt$", "")
+				engine.data[child].props.Value = readText(full)
 			end
 			if child then
 				child.Parent = root

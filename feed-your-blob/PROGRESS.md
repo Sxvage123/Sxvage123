@@ -9,8 +9,8 @@ Roblox Studio is not available on the build machine, so "tested" means tested in
 | 02 | Game math | Done | 14 tests, 240 simulated players |
 | 03 | Blob model | Done | Rendered and reviewed over 6 rounds, blink test, FBX re-imported and measured, 3 export tests |
 | 04 | Food models | Done | Reviewed front, back and at 64 pixels over 6 rounds; 2 new tests on size and weight |
-| 05 | Getting models into Roblox | Next | |
-| 06 | Saving | Queued | |
+| 05 | Getting models into Roblox | Done, not yet opened in Studio | 15 tests, every triangle compared with the Blender export, 16 deliberate breaks all caught |
+| 06 | Saving | Next | |
 | 07 | Core loop | Queued | |
 | 08 | Controls and HUD | Queued | |
 | 09 | Noise and the giant | Queued | |
@@ -30,9 +30,12 @@ Roblox Studio is not available on the build machine, so "tested" means tested in
 - First breakout in simulation: high skill 42 min, average 56, low 84. Trip times are guesses until someone plays it.
 - FBX is the import format: the importer puts named MeshParts straight inside one Model.
 - `AssetService:CreateMeshPartAsync` can build a MeshPart from an `EditableMesh` at runtime. Published games need "Allow Mesh / Image APIs" switched on, so imported assets stay the main path.
-
 - **Changed from DESIGN:** color is painted on the mesh (vertex colors) instead of using a palette texture. Roblox's docs recommend it for stylized games, and it means no texture uploads.
 - Part origins are pivots. `art/out/*.json` holds each part's offset and center, so the loader never relies on where the importer put things.
+- Models: `Shared.Models.build(name)` returns a rig with `place`, `turn`, `stretchPart`, `tint`, `destroy`. The first build of a model may yield.
+- **Visuals are built on each player's device, never on the server.** Roblox does not send runtime meshes to players; they would see a checkerboard. The server only owns invisible collision parts and state.
+- `art/encode.py` (run by `tools/check.sh`) packs `art/out/*.json` into `src/shared/MeshData`. Each piece must stay under 190,000 characters.
+- Phones have a strict memory budget for runtime meshes, so each one is converted and released right after building.
 - Eyelids: rest at 0, half shut near 60, fully closed at 128 degrees around X (Blender axes).
 - Blob add-ons are over DESIGN's 500 triangles (1,280 to 3,760). At most 6 blobs exist per server, so the whole set stays under 60,000.
 - Foods are 674 to 1,848 triangles, over DESIGN's 1,200 cap. About 24 are near a player at once, roughly 34,000 triangles. Check this on a real phone.
@@ -42,7 +45,8 @@ Roblox Studio is not available on the build machine, so "tested" means tested in
 - Config is read by the Blender scripts through `tools/dump-config.luau`. Never retype a number in Python.
 
 ## The user must do these in Studio
+- Follow `docs/IMPORT-GUIDE.md`. One pasted line turns all packed models into permanent assets.
 - Avatar Settings: preset **Player Choice**, and avatar type **R15 and R6**, so nobody's avatar is changed. Scripts cannot set this.
 
 ## Known problems
-- None yet.
+- The packed models and the installer follow Roblox's docs, but have only run in the fake engine. They are the first thing to check in Studio. If they fail, importing the FBX files by hand is the backup.

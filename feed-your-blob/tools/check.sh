@@ -5,6 +5,7 @@ cd "$(dirname "$0")/.."
 export PATH="/opt/tools/bin:$PATH"
 mkdir -p build
 fail=0
+python3 art/encode.py || fail=1
 stylua src || fail=1
 selene src & lint=$!
 rojo build default.project.json -o build/FeedYourBlob.rbxlx > build/rojo.log 2>&1 & place=$!
