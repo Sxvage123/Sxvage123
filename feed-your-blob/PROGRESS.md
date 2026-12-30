@@ -8,8 +8,8 @@ Roblox Studio is not available on the build machine, so "tested" means tested in
 | 01 | Foundation | Done | 8 tests, plus 11 deliberate breaks across 01 and 02, all caught |
 | 02 | Game math | Done | 14 tests, 240 simulated players |
 | 03 | Blob model | Done | Rendered and reviewed over 6 rounds, blink test, FBX re-imported and measured, 3 export tests |
-| 04 | Food models | Next | |
-| 05 | Getting models into Roblox | Queued | |
+| 04 | Food models | Done | Reviewed front, back and at 64 pixels over 6 rounds; 2 new tests on size and weight |
+| 05 | Getting models into Roblox | Next | |
 | 06 | Saving | Queued | |
 | 07 | Core loop | Queued | |
 | 08 | Controls and HUD | Queued | |
@@ -35,6 +35,10 @@ Roblox Studio is not available on the build machine, so "tested" means tested in
 - Part origins are pivots. `art/out/*.json` holds each part's offset and center, so the loader never relies on where the importer put things.
 - Eyelids: rest at 0, half shut near 60, fully closed at 128 degrees around X (Blender axes).
 - Blob add-ons are over DESIGN's 500 triangles (1,280 to 3,760). At most 6 blobs exist per server, so the whole set stays under 60,000.
+- Foods are 674 to 1,848 triangles, over DESIGN's 1,200 cap. About 24 are near a player at once, roughly 34,000 triangles. Check this on a real phone.
+- FoodConfig `Lean` and `Roll` tip food toward the player. Models themselves lie naturally.
+- `python3 art/<file>.py --quick` renders small and fast; `--no-render` only exports.
+- Bug found and fixed: concave faces were triangulated with stale normals. The kit now fails if a face is split wrongly.
 - Config is read by the Blender scripts through `tools/dump-config.luau`. Never retype a number in Python.
 
 ## The user must do these in Studio

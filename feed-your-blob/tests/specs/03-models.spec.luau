@@ -59,4 +59,35 @@ return function(test, expect)
 		expect.truthy(blob.EyeL.offset[1] > 0 and blob.EyeR.offset[1] < 0, "left and right are swapped")
 		expect.near(blob.Body.size[2], 10, 0.8, "blob height")
 	end)
+
+	test("every food in FoodConfig has a model of exactly the right size, and there are no strays", function()
+		local wanted = {}
+		for _, food in config("FoodConfig").List do
+			wanted[`Food_{food.Id}`] = true
+			local parts = models[`Food_{food.Id}`]
+			expect.truthy(parts, `{food.Id} has no model`)
+			local size = parts[food.Id].size
+			expect.near(math.max(size[1], size[2], size[3]), food.Length, 0.05, `{food.Id} length`)
+			expect.truthy(#parts[food.Id].corners / 3 <= 1900, `{food.Id} is too heavy for phones`)
+			-- Standing on the ground: the lowest point is the origin.
+			expect.near(parts[food.Id].center[2] - size[2] / 2, 0, 0.02, `{food.Id} floats or sinks`)
+		end
+		for name in models do
+			if name:match("^Food_") then expect.truthy(wanted[name], `{name} is not in FoodConfig`) end
+		end
+	end)
+
+	test("heavy foods are bigger than light foods in the same room", function()
+		local light, heavy = {}, {}
+		for _, food in config("FoodConfig").List do
+			if food.Type ~= "Gold" then
+				local bucket = if food.Heavy then heavy else light
+				bucket[food.Room] = bucket[food.Room] or {}
+				table.insert(bucket[food.Room], food.Length)
+			end
+		end
+		for room, lengths in heavy do
+			expect.truthy(math.min(table.unpack(lengths)) > math.max(table.unpack(light[room])), room)
+		end
+	end)
 end

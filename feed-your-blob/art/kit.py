@@ -270,6 +270,89 @@ def prism(outline, height, bevel=0.0, segments=2):
     return Shape(bm)
 
 
+def torus(radius, thickness, segments=28, sides=12, squash=1.0):
+    bm = bmesh.new()
+    rings = []
+    for i in range(segments):
+        a = 2 * math.pi * i / segments
+        rings.append([])
+        for j in range(sides):
+            b = 2 * math.pi * j / sides
+            r = radius + thickness * math.cos(b)
+            rings[-1].append(bm.verts.new((r * math.cos(a), r * math.sin(a), thickness * squash * math.sin(b))))
+    for i in range(segments):
+        a, b = rings[i], rings[(i + 1) % segments]
+        for j in range(sides):
+            k = (j + 1) % sides
+            bm.faces.new((a[j], b[j], b[k], a[k]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return Shape(bm).smooth(180)
+
+
+def carve(shape, *cutters):
+    """Cuts closed shapes out of a shape. Paint afterwards."""
+    crease = shape.crease
+    objects = []
+    for source in (shape, *cutters):
+        mesh = bpy.data.meshes.new("cut")
+        source.bm.to_mesh(mesh)
+        obj = bpy.data.objects.new("cut", mesh)
+        bpy.context.scene.collection.objects.link(obj)
+        objects.append(obj)
+    for cutter in objects[1:]:
+        mod = objects[0].modifiers.new("Cut", "BOOLEAN")
+        mod.operation, mod.solver, mod.object = "DIFFERENCE", "EXACT", cutter
+    evaluated = objects[0].evaluated_get(bpy.context.evaluated_depsgraph_get())
+    bm = bmesh.new()
+    bm.from_mesh(evaluated.to_mesh())
+    evaluated.to_mesh_clear()
+    for obj in objects:
+        mesh = obj.data
+        bpy.data.objects.remove(obj)
+        bpy.data.meshes.remove(mesh)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4)
+    bmesh.ops.dissolve_degenerate(bm, edges=bm.edges, dist=1e-4)
+    bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    result = Shape(bm)
+    result.crease = crease
+    return result
+
+
+def fit(shape, length):
+    """Scales so the longest side is `length`, then centers it standing on z=0."""
+    low, high = shape.bounds
+    factor = length / max(high - low)
+    shape.scale(float(factor))
+    low, high = shape.bounds
+    return shape.move(-(low[0] + high[0]) / 2, -(low[1] + high[1]) / 2, -low[2])
+
+
+def scatter(shape, count, seed, where=lambda p, n: True, apart=0.5):
+    """Random well-spaced points on a surface, as (position, normal), for seeds and sprinkles."""
+    rng = random.Random(seed)
+    bm = shape.bm
+    bm.normal_update()
+    faces = list(bm.faces)
+    weights = [f.calc_area() for f in faces]
+    found = []
+    for _ in range(count * 60):
+        face = rng.choices(faces, weights)[0]
+        mixw = [rng.random() for _ in face.verts]
+        point = sum((v.co * w for v, w in zip(face.verts, mixw)), Vector()) / sum(mixw)
+        if where(point, face.normal) and all((point - q).length > apart for q, _ in found):
+            found.append((point, face.normal.copy()))
+            if len(found) == count:
+                break
+    return found
+
+
+def stick(shape, point, normal, spin=0.0, sink=0.0):
+    """Stands a shape (built along +Z at the origin) on a surface point."""
+    turn = Vector((0, 0, 1)).rotation_difference(normal).to_matrix() @ Matrix.Rotation(spin, 3, "Z")
+    return shape.warp(lambda p: turn @ p).move(*(point - normal * sink))
+
+
 def subdivide(shape, levels=1):
     crease = shape.crease
     out = Shape(_modified(shape.bm, ("SUBSURF", dict(levels=levels, render_levels=levels))))
@@ -324,6 +407,14 @@ class Part:
             edge.smooth = not edge[sharp]
         for face in bm.faces:
             face.smooth = True
+        # Triangulation uses each face's normal, so stale normals split concave faces wrongly.
+        bm.normal_update()
+        flat = [f for f in bm.faces if len(f.verts) > 4]
+        want = sum(f.calc_area() for f in flat)
+        pieces = bmesh.ops.triangulate(bm, faces=flat, ngon_method="EAR_CLIP")["faces"] if flat else []
+        got = sum(f.calc_area() for f in pieces)
+        if flat and abs(got - want) > want * 0.02:
+            raise ValueError(f"{name}: a concave face was split wrongly ({got:.2f} square studs from {want:.2f})")
         bmesh.ops.triangulate(bm, faces=bm.faces, quad_method="BEAUTY")
         self.mesh = bpy.data.meshes.new(name)
         bm.to_mesh(self.mesh)
@@ -607,6 +698,8 @@ def person(at=(0, 0, 0)):
 
 
 def shoot(name, look_from, look_at, size=(1000, 700), lens=50, samples=48, ortho=None):
+    if "--no-render" in sys.argv:
+        return None
     scene = bpy.context.scene
     camera = bpy.data.cameras.new("Camera")
     camera.lens, camera.clip_end = lens, 5000
@@ -632,6 +725,8 @@ def shoot(name, look_from, look_at, size=(1000, 700), lens=50, samples=48, ortho
 
 def sheet(name, source, widths):
     """Shrinks a render to small sizes side by side, to judge how it reads as an icon."""
+    if "--no-render" in sys.argv:
+        return
     from PIL import Image
 
     image = Image.open(os.path.join(PREVIEWS, source + ".png")).convert("RGB")
