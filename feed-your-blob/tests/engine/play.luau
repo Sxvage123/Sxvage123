@@ -38,6 +38,11 @@ function Play.join(world, options)
 	if options.runClient == nil then options.runClient = true end
 	local player = world:join(options)
 	world:step(1.5)
+	if options.runClient then
+		-- New players first see their crying blob, for a few seconds.
+		local Cutscene = Play.mod(world, player, "Views/Cutscene")
+		while Cutscene.eye do world:step(0.1) end
+	end
 	return player
 end
 function Play.actor(world, player) return world.Actors.get(player) end
@@ -58,6 +63,8 @@ function Play.give(world, player, changes)
 		data.Upgrades.BiggerPen = changes.BiggerPen or data.Upgrades.BiggerPen
 		data.Trophies = changes.Trophies or data.Trophies
 		data.Book = changes.Book or data.Book
+		-- Whoever has a blob this big knows their way around, unless a test says otherwise.
+		data.Tutorial = changes.Tutorial or (if (changes.Growth or 0) >= 15 then #world.Game.Tutorial.Steps else data.Tutorial)
 		world.Broadcast.pen(Play.actor(world, player))
 		world.Broadcast.me(player)
 	end)

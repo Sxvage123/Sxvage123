@@ -4,6 +4,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Actors = require(script.Parent.Actors)
+local Analytics = require(script.Parent.Analytics)
 local BlobService = require(script.Parent.BlobService)
 local Broadcast = require(script.Parent.Broadcast)
 local CarryService = require(script.Parent.CarryService)
@@ -62,6 +63,7 @@ function RequestService.start()
 			Broadcast.refused(actor.Player, "Purchase", reason)
 		end
 	end)
+	listen("OpenedShop", Analytics.openedShop)
 	listen("Wear", ShopService.wear)
 	listen("BreakOut", function(actor)
 		local reason = BlobService.breakOut(actor)

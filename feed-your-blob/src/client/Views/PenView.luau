@@ -8,6 +8,7 @@ local RunService = game:GetService("RunService")
 
 local BlobPose = require(script.Parent.BlobPose)
 local ClientConfig = require(ReplicatedStorage.Shared.Config.ClientConfig)
+local Guide = require(script.Parent.Parent.Guide)
 local Interaction = require(script.Parent.Parent.Interaction)
 local LayoutConfig = require(ReplicatedStorage.Shared.Config.LayoutConfig)
 local Pool = require(script.Parent.Pool)
@@ -229,7 +230,10 @@ local function moveArrow(now: number)
 		return
 	end
 	-- During the show it would only hang in front of the blob.
-	if not pen or not info or pens[pen].Show then
+	local goal = Guide.goal
+	-- A new player who should fetch food must not run to the blob instead.
+	local isAway = goal ~= nil and goal.Kind == "Food"
+	if not pen or not info or pens[pen].Show or isAway then
 		rig.Model.Parent = nil
 		return
 	end
@@ -248,7 +252,7 @@ local function movePathArrows(now: number, viewer: Vector3?)
 	local home = pen ~= nil and #(State.carry[pen] or {}) > 0
 	local gap = (Settings.PathTo - Settings.PathFrom) / Settings.PathArrows
 	for index, rig in pathArrows do
-		if not place or not near then
+		if not place or not near or Guide.isOn() then
 			rig.Model.Parent = nil
 			continue
 		end

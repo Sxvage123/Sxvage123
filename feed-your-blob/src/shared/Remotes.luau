@@ -13,6 +13,7 @@ local NAMES = {
 	"Buy", -- (upgrade, level) the level it should become, so pressing twice never buys twice
 	"BreakOut", -- () only a full-grown blob can
 	"Purchase", -- (item) opens Roblox's own window to buy it
+	"OpenedShop", -- () only to count how often that happens
 	"Wear", -- (look, on) puts something on their blob, or takes it off
 	-- server tells
 	"Me", -- (state) only to its owner

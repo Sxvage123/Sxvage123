@@ -12,14 +12,19 @@ local Book = require(script.Windows.Book)
 local BreakOut = require(script.Windows.BreakOut)
 local BreakOutView = require(script.Parent.Views.BreakOutView)
 local Buttons = require(script.Buttons)
+local ClientConfig = require(ReplicatedStorage.Shared.Config.ClientConfig)
+local Cutscene = require(script.Parent.Views.Cutscene)
 local Economy = require(ReplicatedStorage.Shared.Logic.Economy)
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local GiantView = require(script.Parent.Views.GiantView)
+local Guide = require(script.Parent.Guide)
 local HudLayout = require(script.HudLayout)
 local Interaction = require(script.Parent.Interaction)
 local LayoutConfig = require(ReplicatedStorage.Shared.Config.LayoutConfig)
 local Menu = require(script.Menu)
 local Messages = require(script.Messages)
+local Pointer = require(script.Pointer)
+local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Shop = require(ReplicatedStorage.Shared.Logic.Shop)
 local ShopWindow = require(script.Windows.ShopWindow)
 local Slots = require(script.Slots)
@@ -33,16 +38,21 @@ local Hud = {}
 
 local COUNT_EVERY = 0.1
 
-local topBar, slots, buttons, menu, windows, messages, alarm
+local topBar, slots, buttons, menu, windows, messages, alarm, pointer
 local screen: ScreenGui
 
 function Hud.pop(text: string)
 	messages.pop(text)
 end
 
+-- Nothing in the way of the picture while a show is on.
+local function isShowOn(): boolean
+	return BreakOutView.isWatching() or Cutscene.eye ~= nil
+end
+
 -- What the U and B keys and the menu buttons do. While the hand is coming, a window closes again at once.
 function Hud.toggle(window: string)
-	if not BreakOutView.isWatching() and (window ~= "Shop" or Shop.isOpen()) then
+	if not isShowOn() and (window ~= "Shop" or Shop.isOpen()) then
 		windows.toggle(window)
 	end
 end
@@ -93,6 +103,52 @@ local function place()
 		messages.setOver(windows.headerY())
 	end
 	alarm.place(layout)
+	pointer.place(layout)
+end
+
+-- The hand points at the second carry slot once, the first time a new player can afford it.
+local upgradeHandSince: number?
+local isUpgradeHandDone, wasShownCard = false, false
+
+local function wantsSlot(): boolean
+	local me = State.me
+	return me ~= nil
+		and me.Trophies == 0
+		and me.Upgrades.CarrySlots == 0
+		and Economy.sizeFor(me.Growth) < BlobConfig.FormFromSize
+		and Actions.canBuy("CarrySlots")
+end
+
+local function point()
+	local isBusy = isShowOn() or State.giant.Phase == "Awake" or GiantView.danger ~= nil
+	if windows.current == "Upgrades" then
+		local isUseful = not isUpgradeHandDone and wantsSlot()
+		wasShownCard = wasShownCard or isUseful
+		pointer.point(if isUseful then Upgrades.slotsButton else nil, "Left")
+		return
+	end
+	isUpgradeHandDone = isUpgradeHandDone or wasShownCard
+	if windows.current or isBusy then
+		pointer.point(nil)
+		return
+	end
+	local kind = Interaction.target.Kind
+	if Guide.isFirstTrip() then
+		local isUseful = kind == "Grab" or kind == "Feed"
+		pointer.point(if isUseful then buttons.main() else nil, if device() == "Touch" then "Left" else "Above")
+		return
+	end
+	if not isUpgradeHandDone and wantsSlot() then
+		local since = upgradeHandSince or os.clock()
+		upgradeHandSince = since
+		if os.clock() - since < ClientConfig.Guide.UpgradeSeconds then
+			-- Below it on touch screens. With a keyboard the menu is at the bottom.
+			pointer.point(menu.button("Upgrades"), if device() == "Touch" then "Below" else "Above")
+			return
+		end
+		isUpgradeHandDone = true
+	end
+	pointer.point(nil)
 end
 
 function Hud.start()
@@ -125,6 +181,7 @@ function Hud.start()
 	topBar = TopBar.new(screen)
 	messages = Messages.new(screen)
 	alarm = Alarm.new(screen, playerGui)
+	pointer = Pointer.new(screen)
 
 	local function showAlarm()
 		local danger = GiantView.danger
@@ -135,7 +192,7 @@ function Hud.start()
 		alarm.setDanger(if windows.current and danger == "Safe" then nil else danger)
 	end
 	local function updateQuiet()
-		local watching = BreakOutView.isWatching()
+		local watching = isShowOn()
 		local quiet = windows.current ~= nil or watching
 		topBar.setQuiet(watching)
 		menu.setQuiet(watching)
@@ -145,7 +202,13 @@ function Hud.start()
 		messages.setOver(windows.headerY())
 		showAlarm()
 	end
-	windows.changed:connect(updateQuiet)
+	windows.changed:connect(function()
+		updateQuiet()
+		point()
+		if windows.current == "Shop" then
+			Remotes.get("OpenedShop"):FireServer()
+		end
+	end)
 	BreakOutView.watchingChanged:connect(function(watching: boolean)
 		if watching then
 			windows.close()
@@ -154,6 +217,7 @@ function Hud.start()
 		end
 		updateQuiet()
 	end)
+	Cutscene.changed:connect(updateQuiet)
 	Interaction.askedToBreakOut:connect(function()
 		windows.open("BreakOut")
 	end)
@@ -272,6 +336,7 @@ function Hud.start()
 			buttons.tick()
 			windows.tick()
 			menu.setDot("Upgrades", Upgrades.anyAffordable())
+			point()
 			updateNoise()
 		end
 	end)

@@ -14,6 +14,9 @@ local Upgrades = {}
 
 local WIDTH, HEIGHT, CARD, GAP = 720, 344, 224, 12
 
+-- For the hand that shows new players where to press.
+Upgrades.slotsButton = nil :: GuiObject?
+
 type Card = { Update: (State.Me) -> (), Tick: () -> (), Buy: Ui.Button, Frame: any }
 
 -- What a level gives, in as few letters as possible.
@@ -194,6 +197,9 @@ function Upgrades.build(parent: Instance)
 	local cards: { Card } = {}
 	for index, info in ClientConfig.Upgrades do
 		cards[index] = buildCard(parent, index, info)
+		if info.Id == "CarrySlots" then
+			Upgrades.slotsButton = cards[index].Buy.Button
+		end
 	end
 	local content = { Width = WIDTH, Height = HEIGHT }
 

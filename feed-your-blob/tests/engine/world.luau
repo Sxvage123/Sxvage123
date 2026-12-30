@@ -706,6 +706,9 @@ function World.buildServices(self: any)
 	self.analytics = {}
 	local function record(kind)
 		return function(_, player, ...)
+			if self.analyticsFailure then
+				error("HTTP 429 (Too Many Requests)", 0)
+			end
 			table.insert(self.analytics, { kind = kind, player = player, args = { ... } })
 		end
 	end

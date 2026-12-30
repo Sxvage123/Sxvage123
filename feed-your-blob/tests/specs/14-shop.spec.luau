@@ -660,7 +660,7 @@ return function(test, expect)
 		end
 		world:runScripts(world.client, "LocalScript", context)
 		world:setScreen(player, "Phone")
-		world:step(1.5)
+		world:step(6)
 		world:tap(player, "OpenShop")
 		world:step(0.3)
 		expect.truthy(shown(world, player, "GetChefHat"), "straight to the page that has something")

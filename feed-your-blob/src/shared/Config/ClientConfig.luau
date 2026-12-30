@@ -277,6 +277,79 @@ return {
 		PathDistance = 150,
 	},
 
+	-- Shows new players the way, with pictures and arrows only.
+	Guide = {
+		LookEvery = 0.25,
+		-- What a hungry new blob dreams of. Any other food counts as this many studs further away.
+		FirstFood = "Fry",
+		OtherFoodCost = 60,
+		-- Stay with one food unless another is this much closer.
+		StickToIt = 20,
+		-- With room for one more, only point at food this close.
+		OneMoreStuds = 45,
+		-- The bouncing arrow over the food. It grows with the distance, so it is easy to see from afar.
+		ArrowOver = 5.2,
+		ArrowNear = 0.8,
+		ArrowFar = 2.6,
+		ArrowFarStuds = 110,
+		-- Arrows on the floor, running ahead of the player's feet.
+		Chevrons = 7,
+		ChevronGap = 7,
+		ChevronFrom = 5,
+		ChevronStopBefore = 4,
+		ChevronSpeed = 9,
+		ChevronScale = 1,
+		-- A hand that points at one button. The upgrade hand leaves by itself.
+		UpgradeSeconds = 14,
+		HandSize = 62,
+		HandHop = 11,
+		HandSpeed = 6,
+		-- The very first thing a new player sees: their crying blob up close, then the camera turns
+		-- around to the house and leaves them looking the right way.
+		HelloSeconds = 3.6,
+		HelloTurnAt = 2.1,
+		HelloGlideSeconds = 0.6,
+		HelloFrom = Vector3.new(-2.6, 4.4, -11.5),
+		HelloLook = Vector3.new(-1.2, 5, 0),
+		HelloBehind = 14,
+		HelloAbove = 7,
+		HelloPatienceSeconds = 12,
+		HelloWalkedStuds = 6,
+		-- When the countertop opens: a look at the ramp, then up to the food. The camera starts at the
+		-- first place and glides to the second.
+		PanWaitSeconds = 1.8,
+		PanPatienceSeconds = 8,
+		PanSeconds = 3.8,
+		PanFrom = Vector3.new(72, 26, 66),
+		PanFromLook = Vector3.new(118, 14, 20),
+		PanTo = Vector3.new(64, 82, -12),
+		PanToLook = Vector3.new(70, 56, -80),
+	},
+
+	-- A blob that never ate: it wails, sobs, and dreams of a fry.
+	Crying = {
+		SobSpeed = 9,
+		SobAmount = 0.035,
+		LidDegrees = 40,
+		-- Tears per eye, how long each takes, and how it flies: out, down and forward on a 10 stud blob.
+		Tears = 4,
+		TearSeconds = 0.95,
+		TearOut = 3.4,
+		TearUp = 1.4,
+		TearDown = 6.2,
+		TearScale = 0.95,
+		-- The thought bubble has the same size over any blob, and always faces the camera.
+		BubbleScale = 1.3,
+		BubbleSide = 4.6,
+		BubbleUp = 4.3,
+		BubbleBob = 0.25,
+		DreamScale = 0.42,
+		-- The happy jumps after the first bite.
+		Jumps = 2,
+		JumpSeconds = 0.5,
+		JumpHeight = 3.2,
+	},
+
 	-- The show when a blob breaks out: it trembles and swells, smashes its fence, hops away and leaps
 	-- into the sky. Then the new one drops in.
 	BreakOut = {

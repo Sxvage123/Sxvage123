@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Actions = require(script.Parent.Parent.Actions)
 local FoodConfig = require(ReplicatedStorage.Shared.Config.FoodConfig)
+local Guide = require(script.Parent.Parent.Guide)
 local Interaction = require(script.Parent.Parent.Interaction)
 local Ui = require(script.Parent.Ui)
 
@@ -203,9 +204,17 @@ function Buttons.new(parent: Instance)
 		view.setDevice(device)
 	end
 
-	-- The break out button cannot be missed: it beats like a heart.
+	-- The one thing to press right now.
+	function view.main(): GuiObject
+		return if device == "Touch" then main.Button else prompt
+	end
+
+	-- The break out button cannot be missed: it beats like a heart. So does the big button for someone
+	-- who never pressed it.
 	function view.tick()
-		local beating = Interaction.target.Kind == "BreakOut" and not quiet
+		local kind = Interaction.target.Kind
+		local isNew = Guide.isFirstTrip() and (kind == "Grab" or kind == "Feed")
+		local beating = (kind == "BreakOut" or isNew) and not quiet
 		local beat = if beating then 1 + 0.09 * math.abs(math.sin(os.clock() * 4)) else 1
 		main.beat(beat)
 		promptScale.Scale = layoutScale * beat

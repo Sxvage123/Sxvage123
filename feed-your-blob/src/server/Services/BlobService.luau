@@ -18,6 +18,9 @@ local BlobService = {}
 BlobService.sizedUp = Signal.new() -- (actor, sizeBefore, sizeAfter, form)
 BlobService.brokeOut = Signal.new() -- (actor, form, trophies)
 
+-- Coins each player's blob earned since someone last looked. Only for the dashboard.
+BlobService.earned = setmetatable({}, { __mode = "k" }) :: any
+
 local paidAt = os.clock()
 
 -- Pays everyone for the time since the last payday. Call it before checking what someone can afford,
@@ -30,7 +33,9 @@ function BlobService.payday()
 		local data = PlayerData.get(player)
 		if data then
 			local double = actor.Owned.DoubleCoins == true
-			data.Coins += elapsed * Economy.incomePerSecond(data.Blob, data.Trophies, double)
+			local pay = elapsed * Economy.incomePerSecond(data.Blob, data.Trophies, double)
+			data.Coins += pay
+			BlobService.earned[player] = (BlobService.earned[player] or 0) + pay
 		end
 	end
 end

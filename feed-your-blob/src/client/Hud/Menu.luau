@@ -101,6 +101,10 @@ function Menu.new(parent: Instance, press: (string) -> ())
 		end
 	end
 
+	function view.button(name: string): GuiObject
+		return buttons[name].Button
+	end
+
 	function view.setDot(name: string, on: boolean)
 		buttons[name].Dot.Visible = on
 	end

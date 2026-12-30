@@ -136,6 +136,22 @@ return {
 		ReceiptsKept = 200,
 	},
 
+	-- A new player's first steps, in order. The save remembers the last one reached.
+	Tutorial = {
+		Steps = { "Joined", "FirstFood", "FirstBite", "FirstUpgrade", "CounterOpen", "CounterFood" },
+		-- Where the guide leads once the first room is small news.
+		NextRoom = "Counter",
+	},
+
+	Analytics = {
+		-- Roblox accepts 120 messages a minute from a server, plus 20 per player. This stays below.
+		PerMinute = 100,
+		-- Coins earned are added up and reported together.
+		CoinsEverySeconds = 180,
+		-- Someone who opens and closes the shop all the time counts once in this long.
+		ShopGapSeconds = 30,
+	},
+
 	Trophy = {
 		IncomeBonus = 0.25,
 	},

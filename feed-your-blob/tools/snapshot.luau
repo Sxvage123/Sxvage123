@@ -479,6 +479,89 @@ window("win_breakout_laptop", "SmallTablet", { Give = BIG, Press = { "Main" } })
 window("win_away_smallphone", "SmallPhone", { Give = MIDDLE, Away = { Coins = 54_000, Seconds = 7200, Full = true } })
 window("win_away_console", "Console", { Give = RICH, Away = { Coins = 28_800_000, Seconds = 9000, Full = false } })
 window("win_menu_laptop", "Laptop", { Give = MIDDLE, From = Vector3.new(4, 0, 84), LookAt = Vector3.new(0, 20, 0) })
+-- A brand new player, step by step. `At` gives where they stand and where they look.
+local function first(name, screen, options)
+	Scenes[name] = function()
+		local world = start()
+		local friend = world:join({ name = "Milo" })
+		world:step(0.5)
+		give(world, friend, { Growth = 700, Form = "Fire" })
+		local player = world:join({ runClient = true, screen = screen, name = "Me" })
+		world:step(7)
+		if options.Give then give(world, player, options.Give) end
+		if options.Carry then carry(world, player, options.Carry) end
+		world:step(0.5)
+		local pen = world.Layout.Pens[world.Actors.get(player).Pen]
+		local guide = client(world, player, world.client.Guide)
+		local at, look = options.At(world, pen, guide)
+		stand(world, player, at, look)
+		world:step(0.6)
+		for _, button in options.Press or {} do world:tap(player, button) world:step(0.3) end
+		if options.Then then options.Then(world, player) end
+		local camera
+		local root = player.Character.HumanoidRootPart
+		if options.Film then
+			camera = options.Film(world, player)
+		else
+			camera = { From = (root.CFrame * CFrame.new(3, 7, 17)).Position, At = (root.CFrame * CFrame.new(0, 1.5, -6)).Position }
+			world:asContext(world.clients[player].context, function()
+				world:service("Workspace").CurrentCamera.CFrame = CFrame.lookAt(camera.From, camera.At)
+			end)
+			world:step(options.Wait or 0.15)
+		end
+		write(world, player, name, camera)
+	end
+end
+local function atHome(_, pen) return pen.Spawn, pen.Center end
+local function atDoor() return Vector3.new(6, 0, 116), Vector3.new(0, 0, 60) end
+local function atFood(_, _, guide)
+	local food = guide.goal.At
+	return food + Vector3.new(if food.X > 0 then 8 else -8, 0, 4), food
+end
+for _, screen in { "SmallPhone", "Laptop" } do
+	local small = screen:lower()
+	first(`first_1_{small}`, screen, { At = atHome })
+	first(`first_2_{small}`, screen, { At = atDoor })
+	first(`first_3_{small}`, screen, { At = atFood })
+	first(`first_4_{small}`, screen, { At = function(_, pen) return Vector3.new(0, 0, 92), pen.Center end, Carry = { "Fry" } })
+	first(`first_5_{small}`, screen, { At = atHome, Give = { Growth = 7, Coins = 120 }, Then = function(world, player)
+		world:asServer(function() world.PlayerData.get(player).Tutorial = 3 world.Broadcast.me(player) end)
+		world:step(0.5)
+	end })
+	first(`first_6_{small}`, screen, { At = atHome, Give = { Growth = 7, Coins = 120 }, Then = function(world, player)
+		world:asServer(function() world.PlayerData.get(player).Tutorial = 3 world.Broadcast.me(player) end)
+		world:step(0.5)
+		world:tap(player, "OpenUpgrades")
+		world:step(0.4)
+	end })
+	first(`first_8_{small}`, screen, { At = function() return Vector3.new(66, 0, 72), Vector3.new(118, 0, 50) end, Give = { Growth = 20 }, Then = function(world, player)
+		world:asServer(function() world.PlayerData.get(player).Tutorial = 5 world.Broadcast.me(player) end)
+		world:step(8)
+	end })
+end
+for index, moment in { 1.3, 3.5 } do
+	Scenes[`first_0_{index}`] = function()
+		local world = start()
+		local player = world:join({ runClient = true, screen = "SmallPhone", name = "Me" })
+		local function eye() return world:asContext(world.clients[player].context, function() return client(world, player, world.client.Views.Cutscene).eye end) end
+		repeat world:step(0.05) until eye()
+		world:step(moment)
+		local view = world:asContext(world.clients[player].context, function() return world:service("Workspace").CurrentCamera.CFrame end)
+		write(world, player, `first_0_{index}`, { From = view.Position, At = (view * CFrame.new(0, 0, -20)).Position })
+	end
+end
+for index, moment in { 0.3, 1.5, 3.2 } do
+	first(`first_7_{index}`, "SmallPhone", { At = atHome, Film = function(world, player)
+		give(world, player, { Growth = 14 })
+		world:asServer(function() world.PlayerData.get(player).Tutorial = 3 world.Broadcast.me(player) end)
+		world:step(0.5)
+		give(world, player, { Growth = 18 })
+		world:step(1.8 + moment)
+		local view = world:asContext(world.clients[player].context, function() return world:service("Workspace").CurrentCamera.CFrame end)
+		return { From = view.Position, At = (view * CFrame.new(0, 0, -20)).Position }
+	end })
+end
+
 local STYLES = { "StarterPack", "ChefHat", "Sprinkles" }
 window("win_shop_smallphone", "SmallPhone", { Give = MIDDLE, Press = { "OpenShop" } })
 window("win_shop_phone", "Phone", { Give = { Coins = 30, Growth = 20, Owned = { "MoreSlots" } }, Press = { "OpenShop" } })

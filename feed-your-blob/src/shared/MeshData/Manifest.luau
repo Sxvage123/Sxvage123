@@ -117,6 +117,15 @@ return {
 	GiantForearm = {
 		Forearm = { Size = { 9.9619, 9.9619, 10 }, Offset = { -0, 0, 0 }, Center = { 0, 0, -5 } },
 	},
+	SadFace = {
+		SadFace = { Size = { 6.1531, 7.4486, 4.2618 }, Offset = { -0, 0, 0 }, Center = { -0.001, 5.2223, -3.6517 } },
+	},
+	Tear = {
+		Tear = { Size = { 0.9659, 1.45, 0.9659 }, Offset = { -0, 0, 0 }, Center = { 0, 0.225, 0 } },
+	},
+	Bubble = {
+		Bubble = { Size = { 7.9618, 8.4373, 2.5123 }, Offset = { -0, 0, 0 }, Center = { 0.0346, -0.8614, 0.296 } },
+	},
 	Hat_Party = {
 		Hat = { Size = { 5.8478, 7.1791, 5.8335 }, Offset = { -0, 0, 0 }, Center = { -0.0125, 10.9954, 0.0084 } },
 	},

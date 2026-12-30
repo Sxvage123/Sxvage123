@@ -43,6 +43,7 @@ local function meState(player: Player): any
 		Owned = table.clone(actor.Owned),
 		Owed = table.clone(data.Owed),
 		Wear = table.clone(data.Wear),
+		Tutorial = data.Tutorial,
 	}
 end
 

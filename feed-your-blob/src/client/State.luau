@@ -24,6 +24,8 @@ export type Me = {
 	-- Paid for and not used yet.
 	Owed: { [string]: number },
 	Wear: { [string]: string },
+	-- The last of GameConfig.Tutorial.Steps they reached.
+	Tutorial: number,
 }
 export type Pen = {
 	UserId: number,

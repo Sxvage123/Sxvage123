@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Actions = require(script.Parent.Parent.Actions)
+local Cutscene = require(script.Parent.Cutscene)
 local ClientConfig = require(ReplicatedStorage.Shared.Config.ClientConfig)
 local FoodPose = require(script.Parent.FoodPose)
 local Interaction = require(script.Parent.Parent.Interaction)
@@ -101,7 +102,7 @@ function FoodView.start()
 	highlight = glow
 
 	State.foodChanged:connect(function(spot: number)
-		local viewer = Interaction.myPosition()
+		local viewer = Cutscene.eye or Interaction.myPosition()
 		if viewer then
 			refresh(spot, viewer)
 		end
@@ -109,7 +110,7 @@ function FoodView.start()
 
 	local sinceCheck = math.huge
 	RunService.PreRender:Connect(function(delta)
-		local viewer = Interaction.myPosition()
+		local viewer = Cutscene.eye or Interaction.myPosition()
 		if not viewer then
 			return
 		end
