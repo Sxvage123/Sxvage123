@@ -854,6 +854,30 @@ return function(test, expect)
 		world:assertClean()
 	end)
 
+	test("food behind your back lies still, and the glow of the hiding spots changes ten times a second", function()
+		-- Alone, so that nobody's carried food gets counted.
+		local world = server()
+		local player = join(world, { screen = "Phone" })
+		give(world, player, { Growth = 20 })
+		stand(world, player, Vector3.new(0, 0, 84))
+		local function count(facing, word)
+			local here = player.Character.HumanoidRootPart.Position
+			world.instances.asHarness(function() player.Character:PivotTo(roblox.CFrame.lookAt(here, here + facing)) end)
+			world:step(0.5)
+			local _, _, list = Budget.measure(world, player)
+			local sum = 0
+			for _, entry in list do
+				if entry.Name:find(word) then sum += entry.Sets end
+			end
+			return sum
+		end
+		local toward, away = count(Vector3.new(0, 0, -10), "^Food_.*CFrame$"), count(Vector3.new(0, 0, 10), "^Food_.*CFrame$")
+		expect.truthy(toward > 6, toward)
+		expect.truthy(away < toward * 0.6, `{away} of {toward}`)
+		local glow = count(Vector3.new(0, 0, -10), "Glow%.Color$")
+		expect.truthy(glow > 0.5 and glow < #world.Layout.Hideouts * 0.25, glow)
+	end)
+
 	test("blobs behind you slow down, but one that eats is always drawn in full", function()
 		local world, player = Budget.server()
 		local home = pen(world, player)
