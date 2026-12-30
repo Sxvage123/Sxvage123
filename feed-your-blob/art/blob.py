@@ -70,7 +70,9 @@ def sticker(outline, center, lift, depth=0.5, dome=0.0, rings=4):
     for i in range(count):
         j = (i + 1) % count
         bm.faces.new((loops[-1][i], back[i], back[j], loops[-1][j]))
-    bm.faces.new(list(reversed(back)))
+    hub = bm.verts.new(surface(cx, cz, -depth))
+    for i in range(count):
+        bm.faces.new((hub, back[(i + 1) % count], back[i]))
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     return kit.Shape(bm).smooth(55)
 
@@ -113,7 +115,9 @@ def eye_cap(look, x, z, wide, tall, lift, color, points=22, rings=4):
         for near, far in zip(grid, grid[1:]):
             bm.faces.new((near[i], far[i], far[j], near[j]))
         bm.faces.new((grid[-1][i], back[i], back[j], grid[-1][j]))
-    bm.faces.new(list(reversed(back)))
+    hub = bm.verts.new(on_ball(0, 0, EYE_RADIUS - 0.2))
+    for i in range(points):
+        bm.faces.new((hub, back[(i + 1) % points], back[i]))
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     return kit.Shape(bm).smooth(60).paint(color)
 
