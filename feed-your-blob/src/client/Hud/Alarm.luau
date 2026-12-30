@@ -1,6 +1,6 @@
 --!strict
 -- The two things that must be impossible to miss: "MOVE!" or "STOP!" when the hand is coming for you, and the
--- fade to dark when it got you.
+-- fade to dark when it got you. Whoever hides while he is awake sees "SAFE!".
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
@@ -8,6 +8,8 @@ local ClientConfig = require(ReplicatedStorage.Shared.Config.ClientConfig)
 local Ui = require(script.Parent.Ui)
 
 local Alarm = {}
+
+local WORDS = { Move = "MOVE!", Stop = "STOP!", Safe = "SAFE!" }
 
 function Alarm.new(parent: Instance, playerGui: Instance)
 	local scale = Ui.make("UIScale", {})
@@ -59,7 +61,8 @@ function Alarm.new(parent: Instance, playerGui: Instance)
 	function view.setDanger(danger: string?)
 		move.Visible = danger ~= nil
 		edge.Visible = danger == "Move"
-		words.Text = if danger == "Stop" then "STOP!" else "MOVE!"
+		words.Text = WORDS[danger or "Move"]
+		words.TextColor3 = Ui.color(if danger == "Safe" then "Growth" else "Coin")
 	end
 
 	local fades = 0

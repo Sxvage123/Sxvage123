@@ -15,7 +15,7 @@ export type Me = {
 	Mode: string,
 	Trophies: number,
 }
-export type Pen = { UserId: number, Name: string, Growth: number?, Form: string?, Trophies: number? }
+export type Pen = { UserId: number, Name: string, Growth: number?, Form: string?, Trophies: number?, Level: number? }
 
 local State = {}
 
@@ -29,6 +29,8 @@ State.lastTaken = nil :: number?
 export type Giant = { Phase: "Asleep" | "Stirring" | "Awake", Ends: number?, By: string? }
 State.giant = { Phase = "Asleep" } :: Giant
 State.noise = 0
+-- Pots that were knocked over, and which way they fell.
+State.pots = {} :: { [number]: Vector3 }
 
 State.meChanged = Signal.new()
 State.penChanged = Signal.new() -- (pen)
@@ -39,6 +41,7 @@ State.refused = Signal.new() -- (request, reason, spot)
 State.giantChanged = Signal.new() -- (phaseBefore)
 State.noiseChanged = Signal.new()
 State.slam = Signal.new() -- (circle, hitAt) hitAt is server time
+State.potChanged = Signal.new() -- (pot)
 State.caught = Signal.new() -- (pen, foods)
 
 local HELLO_RETRY_SECONDS = 6
@@ -103,6 +106,10 @@ function State.start()
 	end)
 	on("Slam", function(circle, hitAt)
 		State.slam:fire(circle, hitAt)
+	end)
+	on("Pot", function(pot, way)
+		State.pots[pot] = way
+		State.potChanged:fire(pot)
 	end)
 	on("Caught", function(pen, foods)
 		State.caught:fire(pen, foods)

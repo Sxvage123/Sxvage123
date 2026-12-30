@@ -637,7 +637,7 @@ return function(test, expect)
 		local world = server()
 		local map = world:service("Workspace").Map
 		expect.equal(map.ModelStreamingMode.Name, "Persistent")
-		expect.equal(#map:GetChildren(), #world.Layout.Solids + #world.Layout.Ramps + #world.Layout.Pens + 4 * #world.Layout.Hideouts)
+		expect.equal(#map:GetChildren(), #world.Layout.Solids + #world.Layout.Ramps + (1 + #world.Layout.penBlocks(world.Layout.Pens[1])) * #world.Layout.Pens + #world.Layout.hideoutWalls(world.Layout.Hideouts[1]) * #world.Layout.Hideouts)
 		local ramp, wanted = map.CounterRamp, world.Layout.Ramps[1]
 		-- Both ends of the ramp's top surface must be exactly where the layout says.
 		for sign, point in { [-1] = wanted.To, [1] = wanted.From } do

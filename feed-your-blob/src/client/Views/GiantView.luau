@@ -9,6 +9,7 @@ local ClientConfig = require(ReplicatedStorage.Shared.Config.ClientConfig)
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local GiantBody = require(script.Parent.GiantBody)
 local Interaction = require(script.Parent.Parent.Interaction)
+local LayoutConfig = require(ReplicatedStorage.Shared.Config.LayoutConfig)
 local Pool = require(script.Parent.Pool)
 local Rig = require(ReplicatedStorage.Shared.Models.Rig)
 local Shake = require(script.Parent.Shake)
@@ -19,7 +20,7 @@ local State = require(script.Parent.Parent.State)
 local GiantView = {}
 
 -- "Move" while this player stands where the hand is about to land, "Stop" while they are running
--- straight into such a place, or nil.
+-- straight into such a place, "Safe" while they hide from him, or nil.
 GiantView.danger = nil :: string?
 GiantView.dangerChanged = Signal.new() -- (danger)
 GiantView.landed = Signal.new() -- (circle)
@@ -145,6 +146,9 @@ function GiantView.start()
 				Shake.from(slam.Circle.Position)
 				GiantView.landed:fire(slam.Circle)
 			end
+		end
+		if not danger and me and State.giant.Phase == "Awake" and LayoutConfig.isHidden(me) then
+			danger = "Safe"
 		end
 		drawDust()
 		GiantBody.update(delta, now)

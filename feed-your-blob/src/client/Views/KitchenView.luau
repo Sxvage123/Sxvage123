@@ -1,6 +1,7 @@
 --!strict
--- Draws the giant's kitchen on this device. What players stand on is the server's invisible blocks;
--- this only has to look the same. Plain blocks come first, then the Blender pieces, nearest first.
+-- Draws the giant's kitchen, the yard and everything that only stands there, on this device. What
+-- players stand on is the server's invisible blocks; this only has to look the same. Plain blocks
+-- come first, then the Blender pieces, nearest first.
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -14,6 +15,8 @@ local Settings = require(ReplicatedStorage.Shared.Config.ClientConfig).Kitchen
 local KitchenView = {}
 
 local shown: { [string]: Rig.Rig } = {}
+
+type Job = { Model: string, CFrame: CFrame, Scale: number }
 
 local function coreColor(name: string): Color3
 	local best, color = "", Settings.CoreColors.Kitchen
@@ -76,19 +79,20 @@ local function whereIAm(): Vector3
 	return if character then character:GetPivot().Position else LayoutConfig.Door.Center
 end
 
-local function distanceTo(name: string, from: Vector3): number
+local function distanceTo(job: Job, from: Vector3): number
 	local nearest = math.huge
-	for _, part in Models.info(`Kitchen_{name}`) or {} do
+	local here = job.CFrame:PointToObjectSpace(from) / job.Scale
+	for _, part in Models.info(job.Model) or {} do
 		local middle = part.Offset + part.Center
 		local low, high = middle - part.Size / 2, middle + part.Size / 2
-		nearest = math.min(nearest, (from:Max(low):Min(high) - from).Magnitude)
+		nearest = math.min(nearest, (here:Max(low):Min(high) - here).Magnitude * job.Scale)
 	end
 	return nearest
 end
 
-local function addLamps(name: string, part: BasePart)
+local function addLamps(model: string, part: BasePart)
 	for _, lamp in Settings.Lamps do
-		if lamp.Piece == name then
+		if `Kitchen_{lamp.Piece}` == model then
 			local spot = Instance.new("Attachment")
 			spot.Name = "Lamp"
 			spot.Position = part.CFrame:PointToObjectSpace(lamp.Position)
@@ -100,41 +104,48 @@ local function addLamps(name: string, part: BasePart)
 	end
 end
 
-local function show(name: string)
-	local rig = Models.build(`Kitchen_{name}`)
+local function show(job: Job)
+	local rig = Models.build(job.Model)
+	local noShadow = (Settings.NoShadow :: { [string]: boolean })[job.Model]
 	for _, part in rig.Parts do
 		-- A gray stand-in as big as the room would hide everything. The plain blocks are better.
 		if CollectionService:HasTag(part, "Placeholder") then
 			rig:destroy()
 			return
 		end
-		part.CastShadow = not (Settings.NoShadow :: { [string]: boolean })[name]
-		addLamps(name, part)
+		part.CastShadow = not noShadow
+		addLamps(job.Model, part)
 	end
-	-- Modeled right where it belongs, so it only has to stand at the origin.
-	rig:place(CFrame.identity)
+	rig:place(job.CFrame, job.Scale)
 	rig.Model.Parent = Pool.folder()
-	shown[name] = rig
+	shown[job.Model] = rig
 end
 
 function KitchenView.isShown(name: string): boolean
-	return shown[name] ~= nil
+	return shown[`Kitchen_{name}`] ~= nil
 end
 
 function KitchenView.start()
 	buildCores()
 	task.spawn(function()
-		local waiting = table.clone(Settings.Pieces)
+		local waiting: { Job } = {}
+		for _, name in Settings.Pieces do
+			-- Modeled right where it belongs, so it only has to stand at the origin.
+			table.insert(waiting, { Model = `Kitchen_{name}`, CFrame = CFrame.identity, Scale = 1 })
+		end
+		for _, prop in LayoutConfig.Props do
+			table.insert(waiting, { Model = prop.Model, CFrame = prop.CFrame, Scale = prop.Scale or 1 })
+		end
 		while #waiting > 0 do
 			local from = whereIAm()
 			local nearest, best = 1, math.huge
-			for index, name in waiting do
-				local distance = distanceTo(name, from)
+			for index, job in waiting do
+				local distance = distanceTo(job, from)
 				if distance < best then
 					nearest, best = index, distance
 				end
 			end
-			show(table.remove(waiting, nearest) :: string)
+			show(table.remove(waiting, nearest) :: Job)
 			-- Let the phone breathe between pieces.
 			task.wait()
 		end

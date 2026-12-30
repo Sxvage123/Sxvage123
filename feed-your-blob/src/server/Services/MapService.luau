@@ -49,22 +49,15 @@ function MapService.start()
 		local size = Vector3.new(ramp.Width, LayoutConfig.RampThickness, length)
 		block(ramp.Name, top * CFrame.new(0, -LayoutConfig.RampThickness / 2, 0), size, not ramp.Modeled, folder)
 	end
-	-- Stand-ins for the upside-down cups and bowls: a roof on three walls.
 	for _, hideout in LayoutConfig.Hideouts do
-		local radius, height = hideout.Radius, hideout.Height
-		local base = CFrame.lookAlong(hideout.Position, hideout.Open)
-		block("HideoutRoof", base * CFrame.new(0, height, 0), Vector3.new(radius * 2, 1, radius * 2), true, folder)
-		for _, side in { -1, 1 } do
-			local wall = base * CFrame.new(side * radius, height / 2, 0)
-			block("HideoutWall", wall, Vector3.new(1, height, radius * 2), true, folder)
+		for _, wall in LayoutConfig.hideoutWalls(hideout) do
+			block(wall.Name, wall.CFrame, wall.Size, false, folder)
 		end
-		block(
-			"HideoutWall",
-			base * CFrame.new(0, height / 2, radius),
-			Vector3.new(radius * 2, height, 1),
-			true,
-			folder
-		)
+	end
+	for _, pen in LayoutConfig.Pens do
+		for _, piece in LayoutConfig.penBlocks(pen) do
+			block(piece.Name, piece.CFrame, piece.Size, false, folder)
+		end
 	end
 	for index, pen in LayoutConfig.Pens do
 		local spawn = Instance.new("SpawnLocation")

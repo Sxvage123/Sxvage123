@@ -16,8 +16,8 @@ Roblox Studio is not available on the build machine, so "tested" means tested in
 | 09 | The giant's brain | Done, tuned with pretend players only; real people have not tried it | 31 tests (dodging on every floor with R6 and R15 bodies and lag, liars, leaving mid-slam, whole servers of pretend players), 47 deliberate breaks: 39 caught, 6 more after new tests, 2 were useless code that was deleted |
 | 10 | The giant's body | Done, not yet seen in Studio or on a real phone | Reviewed over 4 rounds of renders, from player height in every room; 13 tests (moods, hand on time with up to 0.4 s of lag, never jumps, blocks fit his body, nothing piles up), 34 deliberate breaks: 28 caught, 5 more after new tests, 1 is caught by the tests of prompt 09 |
 | 11 | Kitchen | Done, not yet seen in Studio or on a real phone | 19 pieces, 29,966 triangles. Reviewed over 4 rounds of renders from player height in 12 places; 13 tests measure the real meshes against what players stand on (4,300 places to stand, every wall and side, big avatars, every food spot), 40 deliberate breaks: 37 caught, 2 more after new tests, 1 changed nothing |
-| 12 | Props, hiding spots, pens | Next | |
-| 13 | Progression | Queued | |
+| 12 | Props, hiding spots, pens | Done, not yet seen in Studio or on a real phone | Reviewed over 4 rounds of renders, from player height at every hiding spot (outside and inside), the pens and the door; 22 tests measure cups, pens and yard against what players bump into, and play with pots, names, trophies and fences; 45 deliberate breaks: 37 caught, 7 more after new tests, 1 changed nothing |
+| 13 | Progression | Next | |
 | 14 | Shop | Queued | |
 | 15 | First 5 minutes | Queued | |
 | 16 | Game feel | Queued | |
@@ -59,7 +59,13 @@ Roblox Studio is not available on the build machine, so "tested" means tested in
 - The kitchen and the giant together are about 65,000 triangles in 26 or so pieces, all in view from the door. This is the first thing to check on a cheap phone.
 - **Only Studio can tell:** the exact brightness. If it looks too bright or too dark, change `ClientConfig.Light.Settings`.
 - `Views/Shake` jolts the camera, never the avatar, and is off for people who turned on Reduce Motion.
-- Hiding spots are in `LayoutConfig.Hideouts` (gray boxes until prompt 12). `LayoutConfig.groundUnder`, `walkFrom` and `isCovered` answer where the floor is.
+- **Hiding spots:** `LayoutConfig.Hideouts` says where and which look, `hideoutWalls` is the solid part, `isHidden` is the rule the server uses. `Views/HideoutView` draws them. While you hide, your own cup is see-through, only on your screen, and "SAFE!" shows while he is awake.
+- **Pots:** walk or run into a little pot and it clangs for 20 noise (`Services/PotService`, `GameConfig.Pots`). Sneaking past is safe. It gets up after 20 seconds. `PotService.knocked` is the hook for sounds.
+- **Pens:** `LayoutConfig.penBlocks`, `penSign` and `penTrophy` say where things are; `Views/PenView` draws them from `State.pens`. The fence follows `Upgrades.BiggerPen` (0 to 3) and up to five trophies turn gold from `Trophies`. After changing either on the server, call `Broadcast.pen(actor)`. Your own pen has a sign "YOUR BLOB", a bouncing arrow, and arrows on the path: toward the blob with food, toward the house without.
+- Things that only stand there are in `LayoutConfig.Props`; `KitchenView` draws them too. `art/props.py` and `art/yard.py` make the models.
+- Everything outside is about 58,000 triangles if all six pens have the fanciest fences. Only part of it is in view at once. Check the frame rate on a real phone, standing with the back to the fence.
+- `tests/engine/measure.luau` shoots rays at the real models. Use it whenever something new gets solid.
+- `LayoutConfig.groundUnder`, `walkFrom` and `isCovered` answer where the floor is.
 - Carried food follows in a formation to the sides and low down (`ClientConfig.Carry.Places`), so it never blocks the camera.
 - `tools/pictures.sh` plays scenes with the real code and draws what players would see. Look at them after every visual change; they caught upside-down pizza that no test noticed.
 - `tests/engine/play.luau` has shortcuts for tests that play the game with real clients. `tools/test.sh [filter]` runs the spec files side by side.

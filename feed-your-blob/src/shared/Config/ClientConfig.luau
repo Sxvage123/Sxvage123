@@ -167,16 +167,21 @@ return {
 		},
 		-- These would only keep the sun out of the room, or cost phones time for nothing.
 		NoShadow = {
-			Floor = true,
-			WallNorth = true,
-			WallWest = true,
-			WallEast = true,
-			WallSouth = true,
-			FrontDoor = true,
-			Window = true,
-			Hills = true,
-			Beams = true,
-			Lamp = true,
+			Kitchen_Floor = true,
+			Kitchen_WallNorth = true,
+			Kitchen_WallWest = true,
+			Kitchen_WallEast = true,
+			Kitchen_WallSouth = true,
+			Kitchen_FrontDoor = true,
+			Kitchen_Window = true,
+			Kitchen_Hills = true,
+			Kitchen_Beams = true,
+			Kitchen_Lamp = true,
+			Yard_Ground = true,
+			Yard_House = true,
+			Yard_Meadow = true,
+			Flowers = true,
+			WallTools = true,
 		},
 		Lamps = {
 			{
@@ -207,9 +212,66 @@ return {
 			Table = Color3.fromRGB(217, 154, 95),
 			TableTop = Color3.fromRGB(194, 224, 245),
 			TableBridge = Color3.fromRGB(240, 198, 140),
+			Yard = Color3.fromRGB(135, 202, 100),
+			Hedge = Color3.fromRGB(95, 176, 90),
+			Books = Color3.fromRGB(90, 169, 230),
+			Crate = Color3.fromRGB(240, 198, 140),
+			Hideout = Color3.fromRGB(242, 112, 93),
+			Pen = Color3.fromRGB(217, 154, 95),
 		},
 		-- How far a core stays inside: this share of the thing's thinnest side, up to a limit in studs.
 		CoreInset = { Share = 0.3, Most = 3.6, Ends = 0.6 },
+	},
+
+	Hideouts = {
+		-- The edge of the way in glows in the first color. When you are safe inside it turns into the second.
+		Color = Color3.fromRGB(255, 222, 96),
+		SafeColor = Color3.fromRGB(104, 235, 130),
+		PulseSeconds = 1.6,
+		PulseAmount = 0.35,
+		-- While you are inside, your own cup turns to glass on your screen so you can still see yourself.
+		SeeThrough = 0.72,
+		FadeSpeed = 9,
+	},
+
+	Pots = {
+		FallSeconds = 0.55,
+		-- Lying on its side: how far it tips, how far it slides, and how high its middle is then.
+		TipDegrees = 98,
+		Slide = 3.4,
+		Lift = 2.1,
+		HopHeight = 1.6,
+		GetUpSeconds = 0.4,
+	},
+
+	Pens = {
+		-- One color each, from west to east. Easy to tell apart, also for people who see fewer colors.
+		Colors = {
+			Color3.fromRGB(240, 92, 104),
+			Color3.fromRGB(255, 150, 62),
+			Color3.fromRGB(255, 216, 84),
+			Color3.fromRGB(92, 200, 120),
+			Color3.fromRGB(84, 164, 240),
+			Color3.fromRGB(168, 112, 240),
+		},
+		Empty = Color3.fromRGB(196, 200, 190),
+		Won = Color3.fromRGB(255, 196, 46),
+		NotWon = Color3.fromRGB(150, 148, 160),
+		FreeText = "Free pen",
+		MyText = "YOUR BLOB",
+		-- The arrow over your own blob.
+		ArrowColor = Color3.fromRGB(255, 214, 64),
+		ArrowScale = 1.5,
+		ArrowOver = 3,
+		ArrowHop = 2.2,
+		ArrowSpeed = 3.2,
+		-- Arrows on the path between the door and your pen. They run toward your blob while you carry
+		-- food, and toward the house while your hands are empty.
+		PathArrows = 5,
+		PathFrom = 27,
+		PathTo = 62,
+		PathSpeed = 5,
+		PathDistance = 150,
 	},
 
 	-- How long to believe our own guess before asking what the server says.

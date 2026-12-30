@@ -81,7 +81,27 @@ def add_parts(parts):
         # Walls let the sun in, as they do in the game.
         obj.visible_shadow = obj.visible_diffuse = part.get("Shadow", True)
         obj.material_slots[0].link = "OBJECT"
-        obj.material_slots[0].material = kit.paint_material(tuple(c / 255 for c in tint))
+        obj.material_slots[0].material = kit.paint_material(tuple(c / 255 for c in tint), clear=part.get("Clear", 0))
+        if part.get("Words"):
+            add_words(part["Words"], AXES @ place, part["Size"])
+
+
+def add_words(text, place, size):
+    """The writing on a sign, about as big as Roblox would make it."""
+    curve = bpy.data.curves.new("Words", "FONT")
+    curve.body, curve.align_x, curve.align_y = text, "CENTER", "CENTER"
+    material = bpy.data.materials.new("Words")
+    material.use_nodes = True
+    material.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value = 1
+    material.node_tree.nodes["Principled BSDF"].inputs["Emission Color"].default_value = (1, 1, 1, 1)
+    curve.materials.append(material)
+    obj = bpy.data.objects.new("Words", curve)
+    bpy.context.scene.collection.objects.link(obj)
+    bpy.context.view_layer.update()
+    wide, tall = obj.dimensions.x, obj.dimensions.y
+    scale = min(size[0] * 0.9 / max(wide, 0.01), size[1] * 0.6 / max(tall, 0.01))
+    # Text lies flat facing +Z and reads along +X. The front of a part is -Z in Roblox.
+    obj.matrix_world = place @ Matrix(((-1, 0, 0, 0), (0, 1, 0, 0), (0, 0, -1, -size[2] / 2 - 0.05), (0, 0, 0, 1))) @ Matrix.Scale(scale, 4)
 
 
 def add_lamps(lamps):

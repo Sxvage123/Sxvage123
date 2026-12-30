@@ -3,6 +3,7 @@
 local fs = require("@lune/fs")
 local roblox = require("@lune/roblox")
 local serde = require("@lune/serde")
+local Measure = require("../engine/measure")
 local Play = require("../engine/play")
 local Vector3, CFrame = roblox.Vector3, roblox.CFrame
 
@@ -11,57 +12,15 @@ return function(test, expect)
 	local LAYOUT = server().Layout
 	local House, SOLIDS = LAYOUT.House, LAYOUT.Solids
 
-	-- Every triangle of the kitchen, in the game's own coordinates, sorted into 10 stud boxes.
-	local CELL = 10
-	local triangles, cells = {}, {}
+	-- The kitchen and the things standing in it. The yard is measured in spec 12.
 	local art = serde.decode("json", fs.readFile("art/out/Kitchen.json"))
-	local function eachCell(low, high, fn)
-		for x = low.X // CELL, high.X // CELL do
-			for y = low.Y // CELL, high.Y // CELL do
-				for z = low.Z // CELL, high.Z // CELL do fn(x * 1e6 + y * 1e3 + z) end
-			end
-		end
+	local standing = {}
+	for name in art do table.insert(standing, { Model = name }) end
+	for _, prop in LAYOUT.Props do
+		if table.find({ "Books", "Crate", "UtensilJar", "Towel", "WallTools", "Yard_House", "Yard_Ground", "Yard_Hedges" }, prop.Model) then table.insert(standing, prop) end
 	end
-	for name, parts in art do
-		for _, part in parts do
-			local offset = Vector3.new(part.offset[1], part.offset[2], part.offset[3])
-			local points = {}
-			for index, v in part.vertices do points[index] = offset + Vector3.new(v[1], v[2], v[3]) end
-			for index = 1, #part.corners, 3 do
-				local a, b, c = points[part.corners[index][1] + 1], points[part.corners[index + 1][1] + 1], points[part.corners[index + 2][1] + 1]
-				local entry = { A = a, AB = b - a, AC = c - a, Name = name }
-				table.insert(triangles, entry)
-				eachCell(a:Min(b):Min(c) - Vector3.one * 0.01, a:Max(b):Max(c) + Vector3.one * 0.01, function(key)
-					cells[key] = cells[key] or {}
-					table.insert(cells[key], entry)
-				end)
-			end
-		end
-	end
-	-- The first thing you would see from `from` in that direction, as a distance and a name.
-	local function look(from, direction, length)
-		local best, name = nil, nil
-		local to = from + direction * length
-		local checked = {}
-		eachCell(from:Min(to), from:Max(to), function(key)
-			for _, t in cells[key] or {} do
-				if checked[t] then continue end
-				checked[t] = true
-				local p = direction:Cross(t.AC)
-				local det = t.AB:Dot(p)
-				if math.abs(det) < 1e-9 then continue end
-				local s = from - t.A
-				local u = s:Dot(p) / det
-				if u < -1e-4 or u > 1.0001 then continue end
-				local q = s:Cross(t.AB)
-				local v = direction:Dot(q) / det
-				if v < -1e-4 or u + v > 1.0001 then continue end
-				local distance = t.AC:Dot(q) / det
-				if distance >= 0 and distance <= length and (not best or distance < best) then best, name = distance, t.Name end
-			end
-		end)
-		return best, name
-	end
+	local scene = Measure.scene(standing)
+	local look = scene.look
 	local function insideSolid(point, slack, skip)
 		for _, solid in SOLIDS do
 			if solid ~= skip and not solid.Barrier then
@@ -76,10 +35,10 @@ return function(test, expect)
 		end
 		return nil
 	end
-	-- Nobody can climb on him, so what hangs over his lap does not matter.
+	-- Nobody can climb on him or on the jar, so what hangs over them does not matter.
 	local function overGiant(at)
 		for _, solid in SOLIDS do
-			if solid.Name:find("^Giant") and at.X > solid.Min.X - 1 and at.X < solid.Max.X + 1 and at.Z > solid.Min.Z - 1 and at.Z < solid.Max.Z + 1 then return true end
+			if (solid.Name:find("^Giant") or solid.Name == "UtensilJar") and at.X > solid.Min.X - 1 and at.X < solid.Max.X + 1 and at.Z > solid.Min.Z - 1 and at.Z < solid.Max.Z + 1 then return true end
 		end
 		return false
 	end
@@ -169,28 +128,17 @@ return function(test, expect)
 	end)
 
 	test("nothing you see stands in the way without being solid", function()
-		local points, done = 0, {}
-		for _, t in triangles do
-			local across, along = math.ceil(t.AB.Magnitude / 2.5), math.ceil(t.AC.Magnitude / 2.5)
-			for i = 0, across do
-				for j = 0, along do
-					if i / across + j / along > 1.001 then break end
-					local point = t.A + t.AB * (i / across) + t.AC * (j / along)
-					-- Neighbors share corners. Look at each place once.
-					local id = (point.X * 1.4 // 1) * 1e6 + (point.Y * 1.4 // 1) * 1e3 + point.Z * 1.4 // 1
-					if done[id] then continue end
-					done[id] = true
-					if point.X < -129 or point.X > 129 or point.Z < -99 or point.Z > 115 or point.Y > 72 then continue end
-					points += 1
-					if insideSolid(point, 1.4) or overGiant(point) then continue end
-					local ground = LAYOUT.groundUnder(point)
-					if ground then
-						local height = point.Y - ground.Position.Y
-						expect.falsy(height > 0.8 and height < 7, `{t.Name} hangs {height} studs over the ground at {point}`)
-					end
-				end
+		local points = 0
+		scene.eachPoint(function(point, name)
+			if point.X < -129 or point.X > 129 or point.Z < -99 or point.Z > 115 or point.Y > 72 then return end
+			points += 1
+			if insideSolid(point, 1.4) or overGiant(point) then return end
+			local ground = LAYOUT.groundUnder(point)
+			if ground then
+				local height = point.Y - ground.Position.Y
+				expect.falsy(height > 0.8 and height < 7, `{name} hangs {height} studs over the ground at {point}`)
 			end
-		end
+		end)
 		expect.truthy(points > 10000, `{points} points`)
 	end)
 
@@ -279,7 +227,7 @@ return function(test, expect)
 		local player = Play.join(world)
 		local KitchenView = Play.mod(world, player, "Views/KitchenView")
 		local Pieces = Play.as(world, player, function() return world:requireModule(world.shared.Config.ClientConfig).Kitchen.Pieces end)
-		world:step(3)
+		world:step(5)
 		local visuals = Play.visuals(world, player)
 		for _, child in visuals:GetChildren() do
 			local name = child.Name:match("^Kitchen_(.+)")
@@ -292,8 +240,7 @@ return function(test, expect)
 		expect.truthy(place("FrontDoor") < place("WallNorth") and place("WallSouth") < place("Counter") and place("Floor") < place("Fridge"), table.concat(order, ", "))
 		local CollectionService = world:service("CollectionService")
 		for _, part in CollectionService:GetTagged("Placeholder") do
-			-- The yard and the hiding spots are prompt 12.
-			if part:IsDescendantOf(world:service("Workspace")) then expect.truthy(part.Name == "Yard" or part.Name:find("^Hideout"), `{part.Name} is still gray`) end
+			expect.falsy(part:IsDescendantOf(world:service("Workspace")), `{part.Name} is still gray`)
 		end
 		for _, solid in SOLIDS do
 			if solid.Modeled then
@@ -370,7 +317,7 @@ return function(test, expect)
 	test("walls let the sun in, furniture makes shadows, and the fridge has lights inside", function()
 		local world = server()
 		local player = Play.join(world)
-		world:step(3)
+		world:step(5)
 		local visuals = Play.visuals(world, player)
 		for _, name in { "Floor", "WallNorth", "WallSouth", "WallEast", "WallWest", "FrontDoor", "Beams" } do
 			expect.falsy(visuals[`Kitchen_{name}`]:FindFirstChildWhichIsA("BasePart").CastShadow, name)
@@ -400,7 +347,6 @@ return function(test, expect)
 				expect.truthy(#text < 190000, `{name} has {#text} characters`)
 			end
 		end
-		expect.equal(total, #triangles)
 		expect.truthy(total <= 32000, `{total} triangles`)
 		expect.truthy(pieces <= 20, `{pieces} pieces`)
 	end)

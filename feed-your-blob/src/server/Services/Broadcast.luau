@@ -62,6 +62,8 @@ local function penState(actor: Actors.Actor): any
 		Growth = data and data.Blob.Growth,
 		Form = data and data.Blob.Form,
 		Trophies = data and data.Trophies,
+		-- How often the pen was made bigger, which changes its fence.
+		Level = data and data.Upgrades.BiggerPen,
 	}
 end
 
@@ -103,6 +105,14 @@ function Broadcast.noise(level: number)
 	Remotes.get("Noise"):FireAllClients(level)
 end
 
+-- Pots lying on the floor right now, and which way each one fell.
+local pots: { [number]: Vector3 } = {}
+
+function Broadcast.pot(pot: number, way: Vector3?)
+	pots[pot] = way :: any
+	Remotes.get("Pot"):FireAllClients(pot, way)
+end
+
 function Broadcast.slam(circle: CFrame, hitAt: number)
 	Remotes.get("Slam"):FireAllClients(circle, hitAt)
 end
@@ -123,6 +133,9 @@ function Broadcast.everything(player: Player, allFood: string)
 	if giantState then
 		Remotes.get("Giant"):FireClient(player, giantState)
 		Remotes.get("Noise"):FireClient(player, noiseLevel)
+	end
+	for pot, way in pots do
+		Remotes.get("Pot"):FireClient(player, pot, way)
 	end
 	Broadcast.me(player)
 end

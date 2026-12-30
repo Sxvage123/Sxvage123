@@ -52,6 +52,7 @@ local function give(world, player, changes)
 		data.Coins = changes.Coins or data.Coins
 		data.Upgrades.CarrySlots = changes.CarrySlots or data.Upgrades.CarrySlots
 		data.Trophies = changes.Trophies or data.Trophies
+		data.Upgrades.BiggerPen = changes.Level or data.Upgrades.BiggerPen
 		world.Broadcast.pen(world.Actors.get(player))
 		world.Broadcast.me(player)
 	end)
@@ -121,7 +122,8 @@ local function write(world, player, name, camera)
 		table.insert(parts, {
 			Model = part.Parent.Name, Part = part.Name, Visual = visuals ~= nil,
 			Size = { part.Size.X, part.Size.Y, part.Size.Z }, Color = color(part.Color),
-			CFrame = { part.CFrame:GetComponents() }, Shadow = part.CastShadow,
+			CFrame = { part.CFrame:GetComponents() }, Shadow = part.CastShadow, Clear = part.Transparency,
+			Words = visuals and part:FindFirstChild("Words") and part.Words:FindFirstChildWhichIsA("TextLabel").Text or nil,
 		})
 	end
 	local lamps = {}
@@ -321,6 +323,69 @@ giant("giant_stop_smallphone", "SmallPhone", { From = Vector3.new(20, 0, 70), At
 giant("giant_ramp_laptop", "Laptop", { From = Vector3.new(118, 14, 24), At = Vector3.new(118, 26, 4), Left = 0.5 })
 giant("giant_hand_phone", "Phone", { From = Vector3.new(0, 0, 80), At = Vector3.new(0, 0, 55), Left = 0.07 })
 giant("giant_caught_phone", "Phone", { From = Vector3.new(0, 0, 66), At = Vector3.new(0, 0, 60), Left = -0.2, Caught = true })
+
+-- The yard with six players: a new one, and others who are further. `carrying` turns the path arrows around.
+local function yard(name, screen, options)
+	Scenes[name] = function()
+		local world = start()
+		local others = {}
+		for index, other in {
+			{ 420, "Fire", "Milo", 1, 1 }, { 1300, "Frost", "SkaterBoi_2016", 2, 3 }, { 60, "Plain", "Zoe", 0, 0 },
+			{ 15_000, "Gold", "TheRealBlobKing", 3, 5 }, { 2600, "Toxic", "Ava", 1, 2 },
+		} do
+			if options.Alone then break end
+			others[index] = world:join({ name = other[3] })
+			world:step(0.6)
+			give(world, others[index], { Growth = other[1], Form = other[2], Level = other[4], Trophies = other[5] })
+		end
+		local player = world:join({ runClient = true, screen = screen, name = "Me" })
+		world:step(1.5)
+		give(world, player, { Growth = options.Growth or 210, Coins = 1840, CarrySlots = 3 })
+		if options.Carry then carry(world, player, options.Carry) end
+		local Layout = world.Layout
+		for index, other in others do
+			local pen = Layout.Pens[world.Actors.get(other).Pen]
+			stand(world, other, pen.Spawn + Vector3.new(index * 2 - 6, 0, 0), pen.Center)
+		end
+		local pen = Layout.Pens[world.Actors.get(player).Pen]
+		local from = options.From or pen.Spawn
+		local lookAt = options.LookAt or pen.Center
+		stand(world, player, from, lookAt)
+		world:step(1.5)
+		local away = ((from - lookAt) * Vector3.new(1, 0, 1)).Unit
+		write(world, player, name, { From = options.Eye or from + away * 13 + Vector3.new(2, 8, 0), At = options.LookAt or pen.Center + Vector3.new(0, 7, 0) })
+	end
+end
+yard("yard_spawn", "Phone", {})
+yard("yard_new_player", "Laptop", { Growth = 0, Alone = true })
+yard("yard_big_blob", "Laptop", { Growth = 60_000 })
+yard("yard_from_door", "Laptop", { From = Vector3.new(0, 0, 118), LookAt = Vector3.new(0, 6, 200), Carry = { "Donut", "Cookie" } })
+yard("yard_to_house", "Phone", { From = Vector3.new(10, 0, 178), LookAt = Vector3.new(0, 30, 100) })
+yard("yard_path_home", "Laptop", { From = Vector3.new(8, 0, 114), LookAt = Vector3.new(84, 4, 140), Carry = { "Donut", "Cookie" } })
+yard("yard_path_out", "Phone", { From = Vector3.new(60, 0, 134), LookAt = Vector3.new(0, 10, 108) })
+yard("yard_above", "Laptop", { From = Vector3.new(0, 0, 120), Eye = Vector3.new(0, 130, 320), LookAt = Vector3.new(0, 6, 160) })
+
+giant("safe_table", "Phone", { From = Vector3.new(-61, 64, 29), LookAt = Vector3.new(-92, 84, 10), Eye = Vector3.new(-46, 73, 34), Mood = "Awake", Settle = 2 })
+giant("safe_floor", "Laptop", { From = Vector3.new(-100, 0, 62), LookAt = Vector3.new(-84, 14, 50), Eye = Vector3.new(-113, 9, 68), At = Vector3.new(-84, 0, 62), Left = 0.3, Settle = 2 })
+-- Every hiding spot, from outside and from inside.
+for index = 1, 6 do
+	local function hide(name, screen, build)
+		Scenes[name] = function()
+			local world = start()
+			local spot = world.Layout.Hideouts[index]
+			local from, eye, lookAt = build(spot)
+			giant(name, screen, { From = from, LookAt = lookAt, Eye = eye, Mood = "Asleep", Settle = 2 })
+			Scenes[name]()
+		end
+	end
+	hide(`hide_out_{index}`, "Phone", function(spot)
+		local from = spot.Position + spot.Open * 17
+		return from, from + spot.Open * 12 + Vector3.new(3, 8, 3), spot.Position + Vector3.new(0, 7, 0)
+	end)
+	hide(`hide_in_{index}`, "Laptop", function(spot)
+		return spot.Position, spot.Position - spot.Open * 13 + Vector3.new(3, 8, 3), spot.Position + spot.Open * 6 + Vector3.new(0, 3, 0)
+	end)
+end
 
 local GOODIES = { "Donut", "Cupcake", "Strawberry", "Cookie" }
 kitchen("phone_grab", "Phone", { Noise = 0.2 })

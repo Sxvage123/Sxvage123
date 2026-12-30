@@ -174,4 +174,93 @@ return {
 	Kitchen_Lamp = {
 		Lamp = { Size = { 32.8, 20.9, 32.8 }, Offset = { -15, 117.1, 5 }, Center = { 0, 10.45, 0 } },
 	},
+	Hideout_Mug = {
+		Shell = { Size = { 16.3, 16, 20.2115 }, Offset = { -0, 0, 0 }, Center = { 0, 8, 2.1057 } },
+		Glow = { Size = { 10.7736, 11.4752, 2.8985 }, Offset = { -0, 0, 0 }, Center = { -0.0016, 5.8773, -7.0179 }, Tint = true },
+	},
+	Hideout_Bowl = {
+		Shell = { Size = { 17.2, 16.5, 16.05 }, Offset = { -0, 0, 0 }, Center = { 0, 8.25, 0.575 } },
+		Glow = { Size = { 10.7758, 11.4933, 2.1272 }, Offset = { -0, 0, 0 }, Center = { -0.0029, 5.8527, -6.856 }, Tint = true },
+	},
+	Hideout_Pot = {
+		Shell = { Size = { 22.2767, 16, 16.6 }, Offset = { -0, 0, 0 }, Center = { 0, 8, 0.3 } },
+		Glow = { Size = { 10.7697, 11.531, 2.8991 }, Offset = { -0, 0, 0 }, Center = { -0.0002, 5.8476, -7.0188 }, Tint = true },
+	},
+	SmallPot = {
+		SmallPot = { Size = { 6.9838, 3.8355, 4.6657 }, Offset = { -0, 0, 0 }, Center = { -1.2102, 1.9178, 0 } },
+	},
+	Arrow = {
+		Arrow = { Size = { 5.9888, 6.7815, 1.5 }, Offset = { -0, 0, 0 }, Center = { 0, 3.6092, 0 }, Tint = true },
+	},
+	Books = {
+		Books = { Size = { 24.12, 12, 18 }, Offset = { -0, 0, 0 }, Center = { -0.06, 6, 0 } },
+	},
+	Crate = {
+		Crate = { Size = { 16, 12.7, 14 }, Offset = { -0, 0, 0 }, Center = { 0, 6.35, 0 } },
+	},
+	UtensilJar = {
+		UtensilJar = { Size = { 11.9776, 27.8085, 8.0754 }, Offset = { -0, 0, 0 }, Center = { -0.2878, 13.9042, 0 } },
+	},
+	Towel = {
+		Towel = { Size = { 14, 20.05, 2.65 }, Offset = { 91, 14, -56.175 }, Center = { 0, 10.025, 0 } },
+	},
+	WallTools = {
+		WallTools = { Size = { 4.2, 40, 74 }, Offset = { 128.3, 75, 3 }, Center = { 0, 20, 0 } },
+	},
+	Yard_Ground = {
+		Ground = { Size = { 340, 4.115, 144 }, Offset = { -0, -4, 178 }, Center = { 0, 2.0575, 0 } },
+	},
+	Yard_Meadow = {
+		Meadow = { Size = { 1257.77, 93.3347, 898.366 }, Offset = { -0, -6, 259.817 }, Center = { 0, 46.6673, 0 } },
+	},
+	Yard_House = {
+		House = { Size = { 296, 170.316, 32.2299 }, Offset = { -0, 0, 104.885 }, Center = { 0, 85.1582, 0 } },
+	},
+	Yard_Hedges = {
+		Hedges = { Size = { 264.8, 8, 6.423 }, Offset = { -0, 0, 109.212 }, Center = { 0, 4, 0 } },
+	},
+	Yard_Arch = {
+		Arch = { Size = { 64, 50.5, 6 }, Offset = { -0, 0, 126 }, Center = { 0, 25.25, 0 } },
+	},
+	Tree = {
+		Tree = { Size = { 24.0784, 37.5775, 18 }, Offset = { -0.1427, -2.0775, 0 }, Center = { 0, 18.7887, 0 } },
+	},
+	Bush = {
+		Bush = { Size = { 12.5161, 8, 7.7588 }, Offset = { -0.1951, -1.6, 0.1206 }, Center = { 0, 4, 0 } },
+	},
+	Flowers = {
+		Flowers = { Size = { 3.75, 2.06, 1.766 }, Offset = { -0.1, 0, 0.45 }, Center = { 0, 1.03, 0 } },
+	},
+	YardFence = {
+		YardFence = { Size = { 20, 8, 0.7 }, Offset = { -0, 0, 0 }, Center = { 0, 4, 0 } },
+	},
+	Pen_0 = {
+		Fence = { Size = { 45.5165, 4.6, 40.4327 }, Offset = { -0, 0, 0 }, Center = { -0.0078, 2.3, 2.5636 } },
+	},
+	Pen_1 = {
+		Fence = { Size = { 45.7962, 5.9, 40.8106 }, Offset = { -0, 0, 0 }, Center = { 0, 2.95, 2.4957 } },
+	},
+	Pen_2 = {
+		Fence = { Size = { 45.8683, 6.3, 40.7964 }, Offset = { -0, 0, 0 }, Center = { 0, 3.15, 2.5381 } },
+	},
+	Pen_3 = {
+		Fence = { Size = { 46.252, 7.1, 41.5027 }, Offset = { -0, 0, 0 }, Center = { 0, 3.55, 2.3487 } },
+	},
+	PenMat = {
+		Mat = { Size = { 41.4, 0.26, 41.1732 }, Offset = { -0, 0, 0 }, Center = { 0, 0.13, 0 }, Tint = true },
+	},
+	PenBowl = {
+		Bowl = { Size = { 5, 1.4, 4.8746 }, Offset = { -0, 0, 0 }, Center = { 0, 0.7, 0 }, Tint = true },
+		Food = { Size = { 2.7107, 1.6, 2.744 }, Offset = { -0, 0, 0 }, Center = { -0.0888, 1.3, 0.0521 } },
+	},
+	PenSign = {
+		Frame = { Size = { 10.6, 10.4, 1.2313 }, Offset = { -0, 0, 0 }, Center = { 0, 5.2, 0.7156 } },
+		Board = { Size = { 9.6, 4.6, 0.5 }, Offset = { -0, 0, 0 }, Center = { 0, 7.6, 0 }, Tint = true },
+	},
+	Trophy = {
+		Trophy = { Size = { 4.1545, 3.5, 2.659 }, Offset = { -0, 0, 0 }, Center = { 0, 1.75, 0 }, Tint = true },
+	},
+	Chevron = {
+		Chevron = { Size = { 5.2, 0.14, 4.3 }, Offset = { -0, 0, 0 }, Center = { 0, 0.07, 0.45 }, Tint = true },
+	},
 }

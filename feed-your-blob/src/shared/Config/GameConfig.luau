@@ -39,6 +39,18 @@ return {
 		SpeedTolerance = 1.35,
 	},
 
+	-- Little pots that clang when someone walks or runs into them.
+	Pots = {
+		Radius = 2.4,
+		-- Someone this much higher or lower is on another floor, or jumping over it.
+		Height = 4.5,
+		CheckSeconds = 0.1,
+		-- It gets up by itself once nobody is this close.
+		DownSeconds = 20,
+		ClearDistance = 8,
+		TeleportFactor = 2.5,
+	},
+
 	Giant = {
 		AwakeSeconds = 15,
 		GraceSeconds = 20,

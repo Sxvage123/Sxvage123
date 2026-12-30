@@ -641,8 +641,8 @@ def _record(part):
 _materials = {}
 
 
-def paint_material(tint=(1, 1, 1), roughness=0.38, metallic=0.0, coat=0.25, glow=0.0):
-    key = (tuple(round(c, 3) for c in tint), roughness, metallic, coat, glow)
+def paint_material(tint=(1, 1, 1), roughness=0.38, metallic=0.0, coat=0.25, glow=0.0, clear=0.0):
+    key = (tuple(round(c, 3) for c in tint), roughness, metallic, coat, glow, clear)
     if key in _materials:
         return _materials[key]
     material = bpy.data.materials.new("Paint")
@@ -663,6 +663,7 @@ def paint_material(tint=(1, 1, 1), roughness=0.38, metallic=0.0, coat=0.25, glow
     shader.inputs["Roughness"].default_value = roughness
     shader.inputs["Metallic"].default_value = metallic
     shader.inputs["Coat Weight"].default_value = coat
+    shader.inputs["Alpha"].default_value = 1 - clear
     if glow:
         links.new(multiply.outputs["Vector"], shader.inputs["Emission Color"])
         shader.inputs["Emission Strength"].default_value = glow

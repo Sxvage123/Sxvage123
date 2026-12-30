@@ -21,6 +21,7 @@ local NAMES = {
 	"Giant", -- (state {Phase, Ends, By}) asleep, stirring or awake; Ends is server time
 	"Slam", -- (circle, hitAt) a hand is coming; hitAt is server time
 	"Caught", -- (pen, foods) someone was caught and lost these
+	"Pot", -- (pot, way it fell or nil) nil means it stands again
 	"Refused", -- (request, reason, spot) only to whoever asked
 }
 
