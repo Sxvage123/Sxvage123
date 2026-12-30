@@ -36,6 +36,15 @@ local function client(world, player, path)
 	end)
 end
 
+-- New players first see their crying blob for a few seconds. Most pictures are about what comes after that.
+local function settle(world, player, seconds)
+	world:step(seconds)
+	local Cutscene = client(world, player, world.client.Views.Cutscene)
+	while Cutscene.eye do
+		world:step(0.1)
+	end
+end
+
 local function stand(world, player, position, facing)
 	local at = position + Vector3.new(0, 3, 0)
 	world.instances.asHarness(function()
@@ -216,7 +225,7 @@ local function kitchen(name, screen, options)
 	Scenes[name] = function()
 		local world = start()
 		local player = world:join({ runClient = true, screen = screen, name = "Me" })
-		world:step(1.5)
+		settle(world, player, 1.5)
 		give(world, player, options.Give or {})
 		if options.Carry then
 			carry(world, player, options.Carry)
@@ -260,7 +269,7 @@ local function home(name, screen, options)
 			give(world, others[index], { Growth = other[1], Form = other[2] })
 		end
 		local player = world:join({ runClient = true, screen = screen, name = "Me" })
-		world:step(1.5)
+		settle(world, player, 1.5)
 		give(world, player, options.Give)
 		carry(world, player, options.Carry)
 		local pen = world.Layout.Pens[world.Actors.get(player).Pen]
@@ -305,7 +314,7 @@ local function giant(name, screen, options)
 	Scenes[name] = function()
 		local world = start()
 		local player = world:join({ runClient = true, screen = screen, name = "Me" })
-		world:step(1.5)
+		settle(world, player, 1.5)
 		give(world, player, { Growth = 210, Coins = 1840, CarrySlots = 3 })
 		carry(world, player, { "Donut", "Strawberry" })
 		local facing = options.LookAt or options.From + (options.Facing or Vector3.new(0, 0, -40))
@@ -392,7 +401,7 @@ local function yard(name, screen, options)
 			give(world, others[index], { Growth = other[1], Form = other[2], Level = other[4], Trophies = other[5] })
 		end
 		local player = world:join({ runClient = true, screen = screen, name = "Me" })
-		world:step(1.5)
+		settle(world, player, 1.5)
 		give(world, player, { Growth = options.Growth or 210, Coins = 1840, CarrySlots = 3 })
 		if options.Carry then carry(world, player, options.Carry) end
 		local Layout = world.Layout
@@ -462,7 +471,7 @@ local function window(name, screen, options)
 			give(world, friend, { Growth = other[1], Form = other[2] })
 		end
 		local player = world:join({ runClient = true, screen = screen, name = "Me" })
-		world:step(1.5)
+		settle(world, player, 1.5)
 		give(world, player, options.Give or {})
 		local pen = world.Layout.Pens[world.Actors.get(player).Pen]
 		stand(world, player, options.From or pen.Spawn, options.LookAt or pen.Center)
@@ -474,6 +483,7 @@ local function window(name, screen, options)
 			end)
 			world:step(0.5)
 		end
+		settle(world, player, 0)
 		for _, press in options.Press or {} do
 			if press == "Main" and world.clients[player].screen.Input ~= "Touch" then
 				world:keyDown(player, "E")
@@ -511,7 +521,7 @@ local function first(name, screen, options)
 		world:step(0.5)
 		give(world, friend, { Growth = 700, Form = "Fire" })
 		local player = world:join({ runClient = true, screen = screen, name = "Me" })
-		world:step(7)
+		settle(world, player, 7)
 		if options.Give then give(world, player, options.Give) end
 		if options.Carry then carry(world, player, options.Carry) end
 		world:step(0.5)
@@ -635,7 +645,7 @@ local function moment(name, screen, options)
 	Scenes[name] = function()
 		local world = start()
 		local player = world:join({ runClient = true, screen = screen, name = "Me" })
-		world:step(7)
+		settle(world, player, 7)
 		world:asServer(function() world.PlayerData.get(player).Tutorial = 6 end)
 		give(world, player, { Growth = options.Growth or 210, Coins = 1840, CarrySlots = 3 })
 		if options.Carry then carry(world, player, options.Carry) end

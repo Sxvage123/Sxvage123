@@ -259,8 +259,9 @@ function Buttons.new(parent: Instance)
 		rows.Drop.Frame.Visible = carrying
 		for name, button in { Sprint = sprint, Sneak = sneak } :: { [string]: any } do
 			local on = Actions.mode == name
-			button.Button.BackgroundColor3 = Ui.color(if on then name else "Off")
-			button.Button.BackgroundTransparency = if on then 0.05 else 0.45
+			-- Dark, not gray: gray is only for the big button when there is nothing to grab.
+			button.Button.BackgroundColor3 = Ui.color(if on then name else "Ink")
+			button.Button.BackgroundTransparency = if on then 0.05 else 0.25
 			button.Edge.Color = if on then Color3.new(1, 1, 1) else Ui.color("Ink")
 			rows[name].Frame.BackgroundColor3 = Ui.color(if on then name else "Ink")
 			rows[name].Frame.BackgroundTransparency = if on then 0.1 else 0.45
