@@ -1173,7 +1173,16 @@ function World.leave(self: any, player: any)
 			data[player].props.Character = nil
 		end
 		player:Destroy()
+		-- What their device drew goes with it.
+		for _, name in { "Workspace", "SoundService" } do
+			for _, child in self:service(name):GetChildren() do
+				if data[child].madeBy == self.clients[player].context then
+					child:Destroy()
+				end
+			end
+		end
 	end)
+	self.clients[player].context.gone = true
 	self.clients[player] = nil
 end
 

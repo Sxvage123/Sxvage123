@@ -4,7 +4,8 @@
 local Scheduler = {}
 Scheduler.__index = Scheduler
 
-export type Context = { name: string, player: any?, isServer: boolean, modules: { [any]: any } }
+-- `gone` means that this player left: their device stops running the game.
+export type Context = { name: string, player: any?, isServer: boolean, modules: { [any]: any }, gone: boolean? }
 
 function Scheduler.new()
 	return setmetatable({
@@ -21,7 +22,7 @@ function Scheduler.new()
 end
 
 function Scheduler.resume(self: any, thread: thread, context: Context, ...: any)
-	if self.cancelled[thread] or coroutine.status(thread) ~= "suspended" then
+	if context.gone or self.cancelled[thread] or coroutine.status(thread) ~= "suspended" then
 		return
 	end
 	local previous = self.current

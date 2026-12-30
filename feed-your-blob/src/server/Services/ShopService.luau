@@ -152,14 +152,14 @@ end
 
 -- Uses the first thing in line that makes sense now. One at a time: it changes what comes after it.
 local function useNext()
-	for index, entry in table.clone(waiting) do
+	for _, entry in table.clone(waiting) do
 		local data = PlayerData.get(entry.Actor.Player)
 		local owed = data and Actors.get(entry.Actor.Player) == entry.Actor and data.Owed[entry.Item.Id] or 0
 		if not data or owed < 1 then
 			-- They left. It is in their save, and comes back with them.
 			table.remove(waiting, table.find(waiting, entry))
 		elseif os.clock() >= entry.After and not whyNotNow(entry.Item) then
-			table.remove(waiting, index)
+			table.remove(waiting, table.find(waiting, entry))
 			data.Owed[entry.Item.Id] = if owed > 1 then owed - 1 else nil
 			use(entry.Actor, entry.Item)
 			Broadcast.me(entry.Actor.Player)

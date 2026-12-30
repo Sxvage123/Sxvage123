@@ -262,6 +262,8 @@ function InstanceEngine.new(world: any)
 			attributeSignals = {},
 			tags = {},
 			id = engine.count,
+			-- The device (or the server) that made it.
+			madeBy = world.scheduler.current,
 		}
 		return self
 	end

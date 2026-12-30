@@ -309,9 +309,10 @@ end
 function GiantBody.start()
 	hand, swingFrom, swingBegan = REST_HAND, REST_HAND, -math.huge
 	task.spawn(function()
+		local pieces: { Rig.Rig } = {}
 		local function build(name: string): Rig.Rig
 			local rig = Models.build(name)
-			rig.Model.Parent = Pool.folder()
+			table.insert(pieces, rig)
 			return rig
 		end
 		local made: Body = {
@@ -326,6 +327,11 @@ function GiantBody.start()
 		}
 		made.Main:place(ROOT)
 		body = made
+		-- All at once and in place, or his arm would lie on the floor until his head is ready.
+		GiantBody.update(0, workspace:GetServerTimeNow())
+		for _, rig in pieces do
+			rig:show(Pool.folder())
+		end
 	end)
 end
 

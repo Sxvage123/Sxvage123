@@ -25,13 +25,11 @@ for index, food in FoodConfig.List do
 	end
 end
 
+-- They show up once they are in their place.
 local function borrow(pen: number, show: Show, name: string, use: (Rig.Rig) -> ())
 	Pool.borrow(name, function()
 		return shows[pen] == show
-	end, function(rig)
-		use(rig)
-		rig.Model.Parent = Pool.folder()
-	end)
+	end, use)
 end
 
 local function begin(pen: number): Show
@@ -82,6 +80,7 @@ function Crying.place(pen: number, at: CFrame, scale: number, now: number)
 		-- Pops up, and is gone when it reaches the ground.
 		local size = math.min(1, t * 6, (1 - t) * 5)
 		rig:place(at * CFrame.new(out * scale), scale * Settings.TearScale * math.max(0.05, size))
+		rig:show(Pool.folder())
 	end
 
 	local camera = workspace.CurrentCamera
@@ -98,10 +97,12 @@ function Crying.place(pen: number, at: CFrame, scale: number, now: number)
 	-- To the right of the blob for whoever looks at it, so the little puffs lead back to its head.
 	local cloud = facing * CFrame.new(-Settings.BubbleSide * size, Settings.BubbleUp * size + bob, 0)
 	bubble:place(cloud, size)
+	bubble:show(Pool.folder())
 	if show.Dream then
 		local look, small = FoodPose.get(dreamOf), size * Settings.DreamScale
 		local up = CFrame.new(0, (look.Lift - look.Middle) * small + 0.2 * size, -1.5 * size)
 		show.Dream:place(cloud * up * look.Tilt, small)
+		show.Dream:show(Pool.folder())
 	end
 end
 

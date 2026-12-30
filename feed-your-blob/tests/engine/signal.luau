@@ -47,6 +47,10 @@ end
 -- `only` limits delivery to one context, which is how a remote reaches a single client.
 function Signal.fireTo(self: any, only: any?, ...: any)
 	for _, entry in table.clone(self.handlers) do
+		if entry.context and entry.context.gone then
+			entry.connection.Disconnect()
+			continue
+		end
 		if entry.dead or (only and entry.context ~= only) then
 			continue
 		end

@@ -50,7 +50,6 @@ local function newItem(food: number, position: Vector3): Item
 		return item.Live
 	end, function(rig)
 		item.Rig = rig
-		rig.Model.Parent = Pool.folder()
 	end)
 	return item
 end
@@ -74,6 +73,7 @@ local function draw(item: Item, facing: Vector3, now: number, hop: number?, stre
 		-- Positions are the middle of the food, models start at their feet.
 		local down = (pose.Lift - pose.Middle) * item.Scale
 		item.Rig:place(turn * CFrame.new(0, down + wobble + (hop or 0), 0) * pose.Tilt, item.Scale, stretch)
+		item.Rig:show(Pool.folder())
 	end
 end
 
@@ -166,6 +166,12 @@ function CarryView.start()
 		for pen, trail in trails do
 			local root = rootOf(pen)
 			if not root then
+				-- Their avatar is not here right now. Food without anyone in front of it would look odd.
+				for _, item in trail do
+					if item.Rig then
+						item.Rig:show(nil)
+					end
+				end
 				continue
 			end
 			-- Bigger avatars get more room.

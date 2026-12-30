@@ -24,6 +24,7 @@ local Settings, Drop, Sad = ClientConfig.Blob, ClientConfig.BreakOut, ClientConf
 local firstBites: { [number]: boolean } = {}
 local random = Random.new()
 local UNSEEN_EVERY = ClientConfig.Sight.UnseenEvery
+local NEVER = -math.huge
 
 -- Something on the body: the flames of its form, a hat, a skin. `Up` lifts it, on a 10 stud blob.
 type Extra = { Name: string, Rig: Rig.Rig?, Up: number }
@@ -41,7 +42,8 @@ type Blob = {
 	GulpAt: number,
 	BlinkAt: number,
 	Phase: number,
-	-- When it was last moved.
+	-- When it was last moved. NEVER means that something new on it still has to be put in its place, even if
+	-- nobody is near.
 	DrawnAt: number,
 }
 local blobs: { [number]: Blob } = {}
@@ -93,6 +95,7 @@ local function putOn(blob: Blob, slot: string, model: string?, up: number)
 		end, function(rig)
 			extra.Rig = rig
 			rig.Model.Parent = Pool.folder()
+			blob.DrawnAt = NEVER
 		end)
 	end
 end
@@ -164,7 +167,7 @@ local function refresh(pen: number)
 			GulpAt = -math.huge,
 			BlinkAt = os.clock() + random:NextNumber(Settings.BlinkEveryMin, Settings.BlinkEveryMax),
 			Phase = pen * 1.3,
-			DrawnAt = os.clock(),
+			DrawnAt = NEVER,
 		}
 		blobs[pen] = made
 		Pool.borrow("Blob", function()
@@ -173,6 +176,7 @@ local function refresh(pen: number)
 			made.Body = rig
 			rig.Model.Parent = if arrivals[pen] then nil else Pool.folder()
 			dress(made)
+			made.DrawnAt = NEVER
 		end)
 		return
 	end
@@ -180,6 +184,7 @@ local function refresh(pen: number)
 	blob.Hat, blob.Skin = info.Hat, info.Skin
 	blob.IsSad = isSad
 	dress(blob)
+	blob.DrawnAt = NEVER
 end
 
 local function animate(pen: number, blob: Blob, now: number, delta: number)
@@ -307,7 +312,8 @@ function BlobView.start()
 				elseif not Sight.sees(center + Vector3.new(0, blob.Height / 2, 0), blob.Height) then UNSEEN_EVERY
 				elseif away > Settings.CalmDistance then Settings.CalmEvery
 				else 0
-			if (away <= Settings.AnimateDistance or arrivals[pen]) and now - blob.DrawnAt >= every then
+			local isDue = away <= Settings.AnimateDistance or arrivals[pen] or blob.DrawnAt == NEVER
+			if isDue and now - blob.DrawnAt >= every then
 				animate(pen, blob, now, math.min(now - blob.DrawnAt, 0.5))
 				blob.DrawnAt = now
 			end

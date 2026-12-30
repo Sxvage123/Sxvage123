@@ -21,8 +21,8 @@ Roblox Studio is not available on the build machine, so "tested" means tested in
 | 14 | Shop | Done, closed until you create the items (see `docs/SHOP-GUIDE.md`); not yet tried in Studio, where purchases can be tested for free | 33 new tests (the same receipt many times, leaving or crashing at any moment of a purchase, save failures, practice mode, two buyers at once, late answers from Roblox, every hat on every form, the whole window by thumb and gamepad), pictures of both pages on 4 screens over 2 rounds, 5 new Blender models; 57 deliberate breaks: 54 caught, 2 more after new tests, 1 showed a useless line that was deleted |
 | 15 | First 5 minutes | Done, not yet seen in Studio, and only tried by pretend kids | A pretend new player who only follows the arrows and presses what lights up: first bite after about 17 seconds, countertop after about 75, first food from it after about 105. Real kids will be slower. 27 new tests with the real buttons (steps mixed up, leaving at every step and coming back, two new players at once, lag, a stolen fry, the giant waking up in the middle, players from before the guide, people who asked for less motion). Pictures of every step on a small phone and a laptop, fixed over 4 rounds. 42 things broken on purpose: 38 caught at once, 3 after better tests, 1 showed a line nobody needed |
 | 16 | Game feel | Done, but **nobody has heard or felt it yet**: the sounds are quiet until you upload them (see `docs/SOUND-GUIDE.md`), and buzzing needs a real phone | 23 own sounds made by script, checked by numbers and by the shape of their waves, not by ear. 36 new tests (every event plays its sound once, 200 events in one second, no sound numbers, no motor, Reduce Motion, somebody leaving mid-feast, work per frame with six players), pictures of 7 moments on a small phone and a laptop over 3 rounds; 59 deliberate breaks: 48 caught, 11 more after better tests |
-| 17 | Bug hunt | Next | |
-| 18 | Polish loop | Queued | |
+| 17 | Bug hunt | Done in the fake engine. Real players will still find things | `lune run tools/soak [minutes] [seed] [cheaters]` plays a messy evening: up to six people with real screens who join, leave, mash, buy, die, break out and turn their phones, with lag, lost messages and a moody save service, plus cheaters who send nonsense and teleport. A second set of books checks growth, coins, food, purchases and saves after every moment, and every screen against the server. Almost 3 hours of play after the fixes: the only complaints left were mistakes in the checker itself. Every file was read once more. 5 bugs found and fixed (list below), 7 new tests, 27 things broken on purpose: 25 caught by the new tests (8 of them only after the tests got better), 1 only by an older test, 1 by none, because a second safety net does the same job |
+| 18 | Polish loop | Next | |
 
 ## Facts worth remembering
 - Tools: `tools/setup.sh` installs, `tools/check.sh` must pass before anything is called done.
@@ -68,7 +68,7 @@ Roblox Studio is not available on the build machine, so "tested" means tested in
 - `LayoutConfig.groundUnder`, `walkFrom` and `isCovered` answer where the floor is.
 - Carried food follows in a formation to the sides and low down (`ClientConfig.Carry.Places`), so it never blocks the camera.
 - `tools/pictures.sh` plays scenes with the real code and draws what players would see. Look at them after every visual change; they caught upside-down pizza that no test noticed.
-- `tests/engine/play.luau` has shortcuts for tests that play the game with real clients. `tools/test.sh [filter]` runs the spec files side by side.
+- `tests/engine/play.luau` has shortcuts for tests that play the game with real clients. `tools/test.sh [filter]` runs the spec files side by side. `tests/engine/soak.luau` plays a whole messy evening; run `tools/soak` after every big change.
 - **Only Studio can tell:** whether the food pictures in the carry slots draw correctly, how Roblox's own emoji look, and how the touch buttons feel in the hand.
 - **Upgrades:** `Services/UpgradeService.buy(actor, upgrade, level)`. The player asks for the level it should become, so double taps never pay twice. On screen: `Actions.buy`, `canBuy`, and `purse()` (coins minus what is being bought right now).
 - **Breaking out:** `BlobService.breakOut(actor)`, near the pen with empty hands (food still in hand would make the new blob huge at once). `BlobService.brokeOut` is the hook. The show is `Views/BreakOutView`, about 5 seconds; `Views/Cutscene.play` borrows the camera and always gives it back. Use it for the countertop pan in prompt 15.
@@ -105,6 +105,13 @@ Roblox Studio is not available on the build machine, so "tested" means tested in
 - **Bounces:** `Ui.bouncy(object).push(1.2)` makes anything on the screen jump and settle. Bounce words, not whole boxes, where a neighbor is close.
 - **Work per frame** (how many things change on one phone, six players with big blobs, `lune run tools/budget 20` lists them): by the blobs 182 before, 103 now; in the kitchen 203, now 75; on the countertop 95, now 69; giant awake 203, now 76. Things behind the camera move four times a second instead of sixty (`Views/Sight`). This counts work, not frame rate: only a real cheap phone can tell that.
 - While he is awake, a green arrow stands over the nearest hiding spot, and the guide's own arrows step aside.
+
+- **Bugs the big hunt found** (all fixed; the tests for the first four fail on the old code, the fifth was found by reading):
+  1. When someone joined while you were upstairs in the kitchen, their blob stood in the middle of the kitchen floor on your screen until you walked home. The same went for new hats and skins.
+  2. When the first person in line for a paid lullaby or wake-up left at the wrong moment, the next one's place in line got lost. They had to rejoin to get what they paid for.
+  3. While the game was loading, the giant's head, arms and belly lay in a pile in the middle of the kitchen until all pieces were ready.
+  4. Food floated in the air by itself when its owner's avatar was too far away to be loaded (small phones).
+  5. Tears and thought bubbles could show up in the wrong place for a moment.
 
 ## The user must do these in Studio
 - To test saving in Studio: publish the place, then turn on **Enable Studio Access to API Services** in Experience Settings > Security. Without it the game still runs, with an unsaved practice blob.
