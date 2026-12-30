@@ -2,17 +2,19 @@
 -- Top middle: coins, how close the blob is to its next size, and the noise meter.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Actions = require(script.Parent.Parent.Actions)
 local BlobConfig = require(ReplicatedStorage.Shared.Config.BlobConfig)
 local Economy = require(ReplicatedStorage.Shared.Logic.Economy)
 local Format = require(ReplicatedStorage.Shared.Logic.Format)
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local HudLayout = require(script.Parent.HudLayout)
 local State = require(script.Parent.Parent.State)
 local Ui = require(script.Parent.Ui)
 
 local TopBar = {}
 
-local WIDTH = 400
-local COINS_WIDTH = 142
+local WIDTH = HudLayout.TopWidth
+local COINS_WIDTH = 164
 
 function TopBar.new(parent: Instance)
 	local coins = Ui.text({
@@ -33,25 +35,28 @@ function TopBar.new(parent: Instance)
 		Text = "",
 		Edge = 1.5,
 	})
+	local trophies = Ui.text({
+		Name = "Trophies",
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -8, 0, 26),
+		Size = UDim2.new(0.5, 0, 0, 16),
+		TextSize = 15,
+		TextColor3 = Ui.color("Trophy"),
+		TextXAlignment = Enum.TextXAlignment.Right,
+		Text = "",
+		Visible = false,
+		Edge = 1.5,
+	})
 	local coinPill = Ui.frame({
 		Name = "CoinPill",
 		BackgroundTransparency = 0.25,
 		Size = UDim2.fromOffset(COINS_WIDTH, 46),
 	}, {
 		Ui.round(14),
-		Ui.frame({
-			Name = "Coin",
-			AnchorPoint = Vector2.new(0, 0.5),
-			Position = UDim2.new(0, 8, 0.5, 0),
-			Size = UDim2.fromOffset(28, 28),
-			BackgroundColor3 = Ui.color("Coin"),
-		}, {
-			Ui.round(),
-			Ui.outline(2.5, Color3.fromRGB(214, 142, 20)),
-			Ui.text({ Text = "$", TextSize = 20, TextColor3 = Color3.fromRGB(176, 110, 8), Edge = 0 }),
-		}),
+		Ui.coin(28, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 8, 0.5, 0) }),
 		coins,
 		income,
+		trophies,
 	})
 
 	local fill = Ui.frame({
@@ -62,7 +67,7 @@ function TopBar.new(parent: Instance)
 	local size = Ui.text({
 		Name = "Size",
 		Position = UDim2.fromOffset(12, 0),
-		Size = UDim2.new(0.6, -12, 1, 0),
+		Size = UDim2.new(0.44, -12, 1, 0),
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextSize = 21,
 		Text = "",
@@ -71,7 +76,7 @@ function TopBar.new(parent: Instance)
 		Name = "ToGo",
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -12, 0, 0),
-		Size = UDim2.new(0.5, -12, 1, 0),
+		Size = UDim2.new(0.56, -12, 1, 0),
 		TextXAlignment = Enum.TextXAlignment.Right,
 		TextSize = 17,
 		Text = "",
@@ -131,7 +136,7 @@ function TopBar.new(parent: Instance)
 	})
 
 	local scale = Ui.make("UIScale", {})
-	Ui.make("Frame", {
+	local holder = Ui.make("Frame", {
 		Name = "TopBar",
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 0, 6),
@@ -146,8 +151,12 @@ function TopBar.new(parent: Instance)
 		scale.Scale = layout.Scale
 	end
 
+	function view.setQuiet(on: boolean)
+		holder.Visible = not on
+	end
+
 	function view.tick()
-		local text = Format.short(math.floor(State.coinsNow()))
+		local text = Format.short(math.floor(Actions.purse()))
 		if coins.Text ~= text then
 			coins.Text = text
 		end
@@ -159,12 +168,14 @@ function TopBar.new(parent: Instance)
 			return
 		end
 		view.tick()
-		income.Text = `+{Format.short(me.Income)} / sec`
+		income.Text = `+{Format.short(me.Income)}/sec`
+		trophies.Visible = me.Trophies > 0
+		trophies.Text = `🏆{me.Trophies}`
 		local now = Economy.sizeFor(me.Growth)
 		local progress = Economy.progress(me.Growth)
 		local after = BlobConfig.Sizes[now + 1]
 		size.Text = `Size {now}`
-		toGo.Text = if after then `{Format.short(math.ceil(after.Growth - me.Growth))} to go` else "BIGGEST!"
+		toGo.Text = if after then `{Format.short(math.ceil(after.Growth - me.Growth))} to go` else "BREAK OUT!"
 		-- A sliver always shows, so an empty bar still reads as a bar.
 		fill.Size = UDim2.fromScale(if after then math.max(0.08, progress) else 1, 1)
 	end

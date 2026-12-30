@@ -207,6 +207,12 @@ return {
 	WallTools = {
 		WallTools = { Size = { 4.2, 40, 74 }, Offset = { 128.3, 75, 3 }, Center = { 0, 20, 0 } },
 	},
+	Slippers = {
+		Slippers = { Size = { 5.5284, 3.2821, 5.4683 }, Offset = { -0, 0, 0 }, Center = { -0.0033, 1.6411, -0.043 } },
+	},
+	Plank = {
+		Plank = { Size = { 5, 1.2, 0.7 }, Offset = { -0, 0, 0 }, Center = { 0, 0, 0 }, Tint = true },
+	},
 	Yard_Ground = {
 		Ground = { Size = { 340, 4.115, 144 }, Offset = { -0, -4, 178 }, Center = { 0, 2.0575, 0 } },
 	},

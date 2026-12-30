@@ -181,9 +181,12 @@ return function(test, expect)
 		return trips
 	end
 
-	-- Whole-game pacing, played by 240 pretend players of different skill.
-	test("pacing: 240 simulated players", function()
-		local TRIP = tripTimes()
+	local TRIP
+	-- One pretend player, from nothing until `goal` breakouts. They always buy the cheapest upgrade.
+	-- `wanted` is a form they are collecting: they leave every other special food alone.
+	-- `onlySlots` leaves the other upgrades alone. Returns what happened, and when, in minutes.
+	local function play(seed, skill, goal, onlySlots, wanted)
+		TRIP = TRIP or tripTimes()
 		local pools = {}
 		for _, food in Food.List do
 			pools[food.Room] = pools[food.Room] or {}
@@ -199,35 +202,60 @@ return function(test, expect)
 			end
 			return pools[room][1]
 		end
-		local function play(seed, skill)
-			local state = seed * 7919 + 17
-			local function rng()
-				state = (state * 1103515245 + 12345) % 2147483648
-				return state / 2147483648
-			end
-			local blob, clock, coins, slotLevel, secondSlotAt = Economy.newBlob(), 0, 0, 0, nil
-			while Economy.sizeFor(blob.Growth) < Economy.MaxSize do
-				local size = Economy.sizeFor(blob.Growth)
-				local room = "Floor"
-				for _, candidate in Game.Rooms do
-					if Economy.isRoomUnlocked(candidate.Id, size) then room = candidate.Id end
-				end
-				local slots = Economy.carrySlots(slotLevel, 0)
-				local trip = (TRIP[room] + slots * 5) * skill.slow
-				clock += trip
-				coins += trip * Economy.incomePerSecond(blob, 0, false)
-				if rng() > skill.caught or room == "Floor" and clock < 120 then
-					for _ = 1, slots do Economy.feed(blob, pick(rng, room).Id) end
-				end
-				local cost = Economy.upgradeCost("CarrySlots", slotLevel)
-				if cost and coins >= cost then
-					coins -= cost
-					slotLevel += 1
-					secondSlotAt = secondSlotAt or clock
-				end
-			end
-			return clock / 60, secondSlotAt / 60
+		local state = seed * 7919 + 17
+		local function rng()
+			state = (state * 1103515245 + 12345) % 2147483648
+			return state / 2147483648
 		end
+		local clock, coins = 0, 0
+		local data = { Blob = Economy.newBlob(), Trophies = 0, Book = {} }
+		local levels = { CarrySlots = 0, SoftShoes = 0, BiggerPen = 0 }
+		local story = { Bought = {}, Breakouts = {}, Forms = {} }
+		while data.Trophies < goal do
+			local size = Economy.sizeFor(data.Blob.Growth)
+			local room = "Floor"
+			for _, candidate in Game.Rooms do
+				if Economy.isRoomUnlocked(candidate.Id, size) then room = candidate.Id end
+			end
+			-- Collectors go back for a first bite of the food their form needs.
+			local missing
+			for _, food in Food.List do
+				if wanted and food.Type == wanted and not data.Blob.Eaten[wanted] and Economy.isRoomUnlocked(food.Room, size) then
+					missing, room = food, food.Room
+				end
+			end
+			local slots = Economy.carrySlots(levels.CarrySlots, 0)
+			local trip = (TRIP[room] + slots * 5) * skill.slow
+			clock += trip
+			coins += trip * Economy.incomePerSecond(data.Blob, data.Trophies, false)
+			if rng() > skill.caught or room == "Floor" and clock < 120 then
+				for _ = 1, slots do
+					local food = missing or pick(rng, room)
+					while wanted and food.Type and food.Type ~= wanted do food = pick(rng, room) end
+					Economy.feed(data.Blob, food.Id)
+				end
+			end
+			local best, cheapest
+			for kind, level in levels do
+				local cost = Economy.upgradeCost(kind, level)
+				if cost and (kind == "CarrySlots" or not onlySlots) and (not cheapest or cost < cheapest) then best, cheapest = kind, cost end
+			end
+			if best and coins >= cheapest then
+				coins -= cheapest
+				levels[best] += 1
+				table.insert(story.Bought, { Kind = best, Level = levels[best], At = clock / 60 })
+			end
+			local form = Economy.breakOut(data)
+			if form then
+				table.insert(story.Breakouts, clock / 60)
+				story.Forms[form] = (story.Forms[form] or 0) + 1
+			end
+		end
+		return story
+	end
+
+	-- Whole-game pacing, played by 240 pretend players of different skill.
+	test("pacing: 240 simulated players", function()
 		local skills = {
 			{ name = "high", slow = 1, caught = 0.05 },
 			{ name = "average", slow = 1.25, caught = 0.15 },
@@ -237,9 +265,9 @@ return function(test, expect)
 		for _, skill in skills do
 			local finish, slot = {}, {}
 			for seed = 1, 80 do
-				local minutes, slotMinutes = play(seed, skill)
-				table.insert(finish, minutes)
-				table.insert(slot, slotMinutes)
+				local story = play(seed, skill, 1, true)
+				table.insert(finish, story.Breakouts[1])
+				table.insert(slot, story.Bought[1].At)
 			end
 			table.sort(finish)
 			table.sort(slot)
@@ -249,5 +277,52 @@ return function(test, expect)
 		end
 		expect.truthy(medians.average >= 45 and medians.average <= 70, `average breakout is {medians.average} minutes`)
 		expect.truthy(medians.low <= 110, `low skill breakout is {medians.low} minutes`)
+	end)
+
+	test("upgrades come often at first, the first breakout stays on time, and later ones get faster", function()
+		local average = { slow = 1.25, caught = 0.15 }
+		local early, first, third, done, bored, forms = {}, {}, {}, {}, {}, {}
+		for seed = 1, 60 do
+			local story = play(seed, average, 6)
+			local soon, longest, before = 0, 0, 0
+			for _, item in story.Bought do
+				if item.At <= 10 then soon += 1 end
+				if item.At <= 30 then
+					longest = math.max(longest, item.At - before)
+					before = item.At
+				end
+			end
+			table.insert(early, soon)
+			table.insert(bored, longest)
+			table.insert(first, story.Breakouts[1])
+			table.insert(third, story.Breakouts[3] - story.Breakouts[2])
+			table.insert(done, if #story.Bought == 13 then story.Bought[13].At else math.huge)
+			for form in story.Forms do forms[form] = (forms[form] or 0) + 1 end
+		end
+		for _, list in { early, first, third, done, bored } do table.sort(list) end
+		print(string.format("      buying everything: %d upgrades in 10 min, breakout at %d min, a later one takes %d min, all bought at %d min, longest wait in the first half hour %.1f min", early[30], first[30], third[30], done[30], bored[30]))
+		local kinds = {}
+		for form, count in forms do table.insert(kinds, `{form} {count}`) end
+		print(`      forms after 6 blobs, out of 60 players: {table.concat(kinds, ", ")}`)
+		expect.truthy(early[30] >= 3, `only {early[30]} upgrades in the first ten minutes`)
+		expect.truthy(first[30] >= 45 and first[30] <= 70, `average breakout is {first[30]} minutes`)
+		expect.truthy(third[30] < first[30], "the next blobs grow faster")
+		expect.truthy(done[30] >= 120, `everything is bought after {done[30]} minutes, and then coins are useless`)
+		expect.truthy(bored[30] <= 12, `nothing to buy for {bored[30]} minutes`)
+	end)
+
+	test("every form can be collected on purpose, without losing much time", function()
+		local average = { slow = 1.25, caught = 0.15 }
+		for _, form in BlobConfig.Forms do
+			local minutes = {}
+			for seed = 1, 40 do
+				local story = play(seed, average, 1, true, form.Id)
+				expect.equal(next(story.Forms), form.Id, `seed {seed}`)
+				table.insert(minutes, story.Breakouts[1])
+			end
+			table.sort(minutes)
+			print(string.format("      on purpose %-6s %d min", form.Id, minutes[20]))
+			expect.truthy(minutes[20] < 75, form.Id)
+		end
 	end)
 end

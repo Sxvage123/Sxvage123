@@ -61,6 +61,10 @@ function Slots.new(parent: Instance)
 		end
 	end
 
+	function view.setQuiet(on: boolean)
+		holder.Visible = not on
+	end
+
 	function view.rows(): number
 		return math.ceil(#slots / perRow)
 	end

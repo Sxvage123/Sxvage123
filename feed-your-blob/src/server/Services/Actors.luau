@@ -13,6 +13,8 @@ export type Actor = {
 	Pen: number,
 	Mode: Economy.Mode,
 	Carry: { Carried },
+	-- Coins earned before this visit, if there were any.
+	Away: { Coins: number, Seconds: number, Full: boolean }?,
 	-- Rate limit: requests left, and when that was last worked out.
 	Allowance: number,
 	AllowanceAt: number,
@@ -33,6 +35,7 @@ function Actors.add(player: Player, pen: number): Actor
 		Pen = pen,
 		Mode = "Walk",
 		Carry = {},
+		Away = nil,
 		Allowance = RATE,
 		AllowanceAt = os.clock(),
 		SeenPosition = nil,

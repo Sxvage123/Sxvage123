@@ -37,7 +37,7 @@ function html(shot, pictures) {
       const stroke = edge ? `-webkit-text-stroke:${edge.Thickness * 2}px ${rgba(edge.Color)};paint-order:stroke fill;` : '';
       inside = `<span data-name="${o.Name}" style="font-size:${o.TextSize}px;color:${rgba(o.TextColor, o.TextOpacity)};${stroke}">${o.Text}</span>`;
     }
-    if (o.Food && pictures[o.Food]) inside = `<img src="${pictures[o.Food]}" style="width:100%;height:100%;object-fit:contain">`;
+    if (o.Picture && pictures[o.Picture]) inside = `<img src="${pictures[o.Picture]}" style="width:100%;height:100%;object-fit:contain;${o.Dark ? 'filter:brightness(0.12)' : ''}">`;
     return `<div class="o" style="${style}">${inside}</div>`;
   }).join('');
   // Roblox's own controls, drawn where its scripts put them, to judge the whole screen together.

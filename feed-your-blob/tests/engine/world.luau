@@ -132,6 +132,7 @@ function World.new(options: any?)
 	self.isStudio = options.isStudio or false
 	-- Pass another world's `stores` to act like a second server sharing the same cloud data.
 	self.stores = options.stores or {}
+	self.renderSteps = {}
 	self.epoch = options.epoch or EPOCH
 	self.dataStoreFailure = nil :: ((string, string) -> boolean)?
 	self.closing = {}
@@ -250,7 +251,20 @@ function World.buildServices(self: any)
 		end,
 		BindToRenderStep = function(_, name, priority, fn)
 			assert(type(name) == "string" and type(priority) == "number", "BindToRenderStep wants a name and a number")
-			data[self:service("RunService")].events.PreRender:Connect(fn)
+			local player = scheduler.current.player
+			self.renderSteps[player] = self.renderSteps[player] or {}
+			table.insert(self.renderSteps[player], { name = name, link = engine.eventOf(self:service("RunService"), "PreRender"):Connect(fn) })
+		end,
+		-- Like Roblox, forgetting a name that was never bound is fine, and it forgets every function
+		-- that was bound with that name.
+		UnbindFromRenderStep = function(_, name)
+			local steps = self.renderSteps[scheduler.current.player] or {}
+			for index = #steps, 1, -1 do
+				if steps[index].name == name then
+					steps[index].link:Disconnect()
+					table.remove(steps, index)
+				end
+			end
 		end,
 	}
 	local run = self:service("RunService")
@@ -366,6 +380,9 @@ function World.buildServices(self: any)
 			local args = table.pack(...)
 			for index = 1, args.n do
 				args[index] = overTheWire(self, args[index])
+			end
+			if self.loseMessage and self.loseMessage(data[event].name) then
+				return
 			end
 			deliver(function()
 				if data[context.player].parent then

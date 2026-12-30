@@ -16,7 +16,7 @@ local State = require(script.Parent.Parent.State)
 
 local BlobView = {}
 
-local Settings = ClientConfig.Blob
+local Settings, Drop = ClientConfig.Blob, ClientConfig.BreakOut
 local random = Random.new()
 
 type Blob = {
@@ -31,6 +31,10 @@ type Blob = {
 	Phase: number,
 }
 local blobs: { [number]: Blob } = {}
+-- Pens where a new blob is about to drop in, and when.
+local arrivals: { [number]: number } = {}
+
+export type Taken = { Body: Rig.Rig, AddOn: Rig.Rig?, AddOnName: string?, Height: number }
 
 local forms = {}
 for _, form in BlobConfig.Forms do
@@ -67,6 +71,7 @@ end
 
 local function remove(pen: number)
 	local blob = blobs[pen]
+	arrivals[pen] = nil
 	if blob then
 		blobs[pen] = nil
 		if blob.Body then
@@ -105,7 +110,7 @@ local function refresh(pen: number)
 			return blobs[pen] == made
 		end, function(rig)
 			made.Body = rig
-			rig.Model.Parent = Pool.folder()
+			rig.Model.Parent = if arrivals[pen] then nil else Pool.folder()
 			dress(made)
 		end)
 		return
@@ -132,6 +137,17 @@ local function animate(pen: number, blob: Blob, now: number, delta: number)
 	local stretch = Vector3.new(2 - up, up, 2 - up)
 
 	local facing = BlobPose.place(pen)
+	local arrival = arrivals[pen]
+	if arrival then
+		local falling = (now - arrival) / Drop.DropSeconds
+		body.Model.Parent = if falling < 0 then nil else Pool.folder()
+		if falling >= 1 then
+			arrivals[pen] = nil
+			blob.GulpAt = now
+		else
+			facing += Vector3.new(0, (1 - math.max(0, falling) ^ 2) * Drop.DropHeight, 0)
+		end
+	end
 	local scale = blob.Height / modelHeight()
 
 	local lids = Settings.LidSleepyDegrees
@@ -153,6 +169,39 @@ function BlobView.get(pen: number): Blob?
 	return blobs[pen]
 end
 
+-- Hands a blob over to a show. Its pen counts as empty until the server says what is in it now.
+function BlobView.takeOver(pen: number): Taken?
+	local blob = blobs[pen]
+	if not blob or not blob.Body then
+		return nil
+	end
+	blobs[pen] = nil
+	local taken = { Body = blob.Body, AddOn = blob.AddOn, AddOnName = blob.AddOnName, Height = blob.Height }
+	-- An add-on that is still being built must not show up later.
+	blob.Body, blob.AddOnName = nil, nil
+	return taken
+end
+
+function BlobView.pose(taken: Taken, at: CFrame, size: number, stretch: Vector3)
+	local scale = taken.Height / modelHeight() * size
+	taken.Body:place(at, scale, stretch)
+	if taken.AddOn then
+		taken.AddOn:place(at, scale, stretch)
+	end
+end
+
+function BlobView.giveBack(taken: Taken)
+	Pool.giveBack("Blob", taken.Body)
+	if taken.AddOn and taken.AddOnName then
+		Pool.giveBack(taken.AddOnName, taken.AddOn)
+	end
+end
+
+-- The next blob in this pen drops from the sky at this moment.
+function BlobView.expect(pen: number, at: number)
+	arrivals[pen] = at
+end
+
 function BlobView.start()
 	State.penChanged:connect(refresh)
 	CarryView.swallowed:connect(function(pen: number)
@@ -166,7 +215,7 @@ function BlobView.start()
 		local now = os.clock()
 		for pen, blob in blobs do
 			local far = viewer and (LayoutConfig.Pens[pen].Center - viewer).Magnitude > Settings.AnimateDistance
-			if not far then
+			if not far or arrivals[pen] then
 				animate(pen, blob, now, delta)
 			end
 		end

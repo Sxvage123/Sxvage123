@@ -6,6 +6,11 @@ local UserInputService = game:GetService("UserInputService")
 
 local Actions = require(script.Parent.Actions)
 local Alarm = require(script.Alarm)
+local Away = require(script.Windows.Away)
+local BlobConfig = require(ReplicatedStorage.Shared.Config.BlobConfig)
+local Book = require(script.Windows.Book)
+local BreakOut = require(script.Windows.BreakOut)
+local BreakOutView = require(script.Parent.Views.BreakOutView)
 local Buttons = require(script.Buttons)
 local Economy = require(ReplicatedStorage.Shared.Logic.Economy)
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
@@ -13,21 +18,42 @@ local GiantView = require(script.Parent.Views.GiantView)
 local HudLayout = require(script.HudLayout)
 local Interaction = require(script.Parent.Interaction)
 local LayoutConfig = require(ReplicatedStorage.Shared.Config.LayoutConfig)
+local Menu = require(script.Menu)
 local Messages = require(script.Messages)
 local Slots = require(script.Slots)
 local State = require(script.Parent.State)
 local TopBar = require(script.TopBar)
 local Ui = require(script.Ui)
+local Upgrades = require(script.Windows.Upgrades)
+local Windows = require(script.Windows)
 
 local Hud = {}
 
 local COUNT_EVERY = 0.1
 
-local topBar, slots, buttons, messages, alarm
+local topBar, slots, buttons, menu, windows, messages, alarm
 local screen: ScreenGui
 
 function Hud.pop(text: string)
 	messages.pop(text)
+end
+
+-- What the U and B keys and the menu buttons do. While the hand is coming, a window closes again at once.
+function Hud.toggle(window: string)
+	if not BreakOutView.isWatching() then
+		windows.toggle(window)
+	end
+end
+
+-- True when a window was open.
+function Hud.closeWindow(): boolean
+	local wasOpen = windows.current ~= nil
+	windows.close()
+	return wasOpen
+end
+
+function Hud.openWindow(): string?
+	return windows.current
 end
 
 local function device(): string
@@ -58,7 +84,12 @@ local function place()
 	topBar.place(layout)
 	slots.place(layout)
 	buttons.place(layout, slots.rows())
+	menu.place(layout)
+	windows.place(layout)
 	messages.place(layout)
+	if windows.current then
+		messages.setOver(windows.headerY())
+	end
 	alarm.place(layout)
 end
 
@@ -71,14 +102,68 @@ function Hud.start()
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 		Parent = playerGui,
 	})
-	topBar = TopBar.new(screen)
+	-- Later ones are drawn on top. The alarm beats everything.
 	slots = Slots.new(screen)
 	buttons = Buttons.new(screen)
+	local function close()
+		windows.close()
+	end
+	windows = Windows.new(screen, {
+		Upgrades = Upgrades.build,
+		Book = Book.build,
+		BreakOut = function(parent)
+			return BreakOut.build(parent, close)
+		end,
+		Away = function(parent)
+			return Away.build(parent, close)
+		end,
+	})
+	menu = Menu.new(screen, Hud.toggle)
+	topBar = TopBar.new(screen)
 	messages = Messages.new(screen)
 	alarm = Alarm.new(screen, playerGui)
 
+	local function showAlarm()
+		local danger = GiantView.danger
+		if danger == "Move" or danger == "Stop" then
+			windows.close()
+		end
+		-- Hidden and shopping: they know they are safe.
+		alarm.setDanger(if windows.current and danger == "Safe" then nil else danger)
+	end
+	local function updateQuiet()
+		local watching = BreakOutView.isWatching()
+		local quiet = windows.current ~= nil or watching
+		topBar.setQuiet(watching)
+		menu.setQuiet(watching)
+		Interaction.enabled = not quiet
+		buttons.setQuiet(quiet)
+		slots.setQuiet(quiet)
+		messages.setOver(windows.headerY())
+		showAlarm()
+	end
+	windows.changed:connect(updateQuiet)
+	BreakOutView.watchingChanged:connect(function(watching: boolean)
+		if watching then
+			windows.close()
+		else
+			messages.pop(`Trophy! +{math.round(GameConfig.Trophy.IncomeBonus * 100)}% coins forever`)
+		end
+		updateQuiet()
+	end)
+	Interaction.askedToBreakOut:connect(function()
+		windows.open("BreakOut")
+	end)
+	Actions.buyingChanged:connect(function()
+		topBar.tick()
+		windows.tick()
+	end)
+
 	local sizeBefore: number?
+	local formBefore: string?
+	local welcomed = false
 	State.meChanged:connect(function()
+		windows.update()
 		topBar.update()
 		slots.update()
 		buttons.update()
@@ -93,8 +178,18 @@ function Hud.start()
 				end
 			end
 			messages.pop(`Size {size}!{opened}`)
+			if size == Economy.MaxSize then
+				messages.popNext("Time to break out!")
+			end
 		end
-		sizeBefore = size
+		if formBefore and me.Form ~= formBefore and size >= BlobConfig.FormFromSize then
+			messages.popNext(`Your blob is a {me.Form} Blob now!`)
+		end
+		sizeBefore, formBefore = size, me.Form
+		if me.Away and not welcomed then
+			welcomed = true
+			windows.open("Away")
+		end
 	end)
 	Actions.carryChanged:connect(function()
 		slots.update()
@@ -102,8 +197,8 @@ function Hud.start()
 	end)
 	Actions.modeChanged:connect(buttons.update)
 	Interaction.changed:connect(buttons.update)
-	Actions.refused:connect(function(_, reason, spot)
-		local text = Messages.forRefusal(reason, spot)
+	Actions.refused:connect(function(request, reason, spot)
+		local text = Messages.forRefusal(request, reason, spot)
 		if text then
 			messages.pop(text)
 		end
@@ -125,15 +220,24 @@ function Hud.start()
 			messages.pop("Phew! He fell asleep again")
 		end
 	end)
-	GiantView.dangerChanged:connect(alarm.setDanger)
+	GiantView.dangerChanged:connect(showAlarm)
+	State.brokeOut:connect(function(pen)
+		local info = State.pens[pen]
+		if info and pen ~= State.myPen() then
+			messages.popNext(`{info.Name}'s blob broke out!`)
+		end
+	end)
 	State.caught:connect(function(pen)
 		if pen == State.myPen() then
+			windows.close()
 			alarm.caught()
 		end
 	end)
 
 	local function changeDevice()
 		buttons.setDevice(device())
+		menu.setDevice(device())
+		windows.setDevice(device())
 		place()
 	end
 	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(changeDevice)
@@ -157,6 +261,9 @@ function Hud.start()
 		while true do
 			task.wait(COUNT_EVERY)
 			topBar.tick()
+			buttons.tick()
+			windows.tick()
+			menu.setDot("Upgrades", Upgrades.anyAffordable())
 			updateNoise()
 		end
 	end)

@@ -105,10 +105,11 @@ return {
 	},
 
 	Upgrades = {
-		-- Cost of each level, in order.
+		-- Cost of each level, in order. The last shoes and pen are goals for the third and fourth blob:
+		-- cheaper, and everything would be bought within an hour, leaving nothing to earn coins for.
 		CarrySlots = { 100, 750, 5_000, 30_000, 150_000 },
-		SoftShoes = { 200, 1_000, 6_000, 35_000, 175_000 },
-		BiggerPen = { 2_000, 20_000, 100_000 },
+		SoftShoes = { 200, 1_000, 6_000, 35_000, 750_000 },
+		BiggerPen = { 2_000, 20_000, 1_000_000 },
 		SoftShoesNoiseCutPerLevel = 0.1,
 	},
 

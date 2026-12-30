@@ -6,7 +6,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 export PATH="/opt/tools/bin:$PATH"
 rm -rf build/snapshots
-if [ -n "${1:-}" ]; then lune run tools/snapshot "$1"; lune run tools/snapshot icons; else lune run tools/snapshot; fi
+lune run tools/snapshot ${1:+"$1"}
 python3 art/scene.py --icons > /dev/null & icons=$!
 scenes=($(cd build/snapshots && ls *.json | sed 's/\.json//'))
 # Three at a time, each drawing every third scene.

@@ -52,6 +52,10 @@ local function give(world, player, changes)
 		data.Coins = changes.Coins or data.Coins
 		data.Upgrades.CarrySlots = changes.CarrySlots or data.Upgrades.CarrySlots
 		data.Trophies = changes.Trophies or data.Trophies
+		data.Book = changes.Book or data.Book
+		if changes.Upgrades then
+			data.Upgrades = { CarrySlots = changes.Upgrades[1], SoftShoes = changes.Upgrades[2], BiggerPen = changes.Upgrades[3] }
+		end
 		data.Upgrades.BiggerPen = changes.Level or data.Upgrades.BiggerPen
 		world.Broadcast.pen(world.Actors.get(player))
 		world.Broadcast.me(player)
@@ -76,6 +80,26 @@ local function color(value)
 	return { math.round(value.R * 255), math.round(value.G * 255), math.round(value.B * 255) }
 end
 
+-- Little 3D pictures: the same pieces and the same camera as in the real ViewportFrames.
+local pictures = {}
+local function rememberPicture(frame, key)
+	if pictures[key] then
+		return
+	end
+	local parts = {}
+	for _, part in frame:GetDescendants() do
+		if part:IsA("BasePart") then
+			table.insert(parts, {
+				Model = part.Parent.Name, Part = part.Name, Visual = true, Color = color(part.Color),
+				Size = { part.Size.X, part.Size.Y, part.Size.Z }, CFrame = { part.CFrame:GetComponents() },
+			})
+		end
+	end
+	local place = frame.CurrentCamera.CFrame
+	local eye, at = place.Position, (place * CFrame.new(0, 0, -10)).Position
+	pictures[key] = { Name = key, Parts = parts, Eye = { eye.X, eye.Y, eye.Z }, LookAt = { at.X, at.Y, at.Z }, FieldOfView = frame.CurrentCamera.FieldOfView, Wide = frame.AbsoluteSize.X / frame.AbsoluteSize.Y }
+end
+
 local function write(world, player, name, camera)
 	local screen = world.clients[player].screen
 	local hud = {}
@@ -94,16 +118,17 @@ local function write(world, player, name, camera)
 			X = item.X, Y = item.Y, W = item.W, H = item.H, Scale = item.Scale,
 			Background = color(object.BackgroundColor3), BackgroundOpacity = 1 - object.BackgroundTransparency,
 			Radius = corner and math.min(corner.Scale * math.min(item.W, item.H) + corner.Offset * item.Scale, math.min(item.W, item.H) / 2) or 0,
-			Strokes = strokes, Food = nil,
+			Strokes = strokes, Picture = object:GetAttribute("Picture"),
 		}
+		if entry.Picture then
+			-- Only a silhouette when the picture is tinted dark.
+			entry.Dark = object.ImageColor3.G < 0.5
+			rememberPicture(object, entry.Picture)
+		end
 		if object:IsA("TextLabel") or object:IsA("TextButton") then
 			entry.Text, entry.TextSize = object.Text, object.TextSize * item.Scale
 			entry.TextColor, entry.Align = color(object.TextColor3), object.TextXAlignment.Name
 			entry.TextOpacity = 1 - object.TextTransparency
-		end
-		local food = object:GetAttribute("Food")
-		if food then
-			entry.Food = world.Food.List[food].Id
 		end
 		table.insert(hud, entry)
 	end
@@ -399,32 +424,68 @@ home("phone_feed", "Phone", { Give = { Growth = 210, Coins = 1840, CarrySlots = 
 home("desktop_feed", "Desktop", { Give = { Growth = 210, Coins = 1840, CarrySlots = 3 }, Carry = GOODIES })
 home("console_feed", "Console", { Give = { Growth = 15_000, Coins = 4.2e6, CarrySlots = 5, Form = "Gold" }, Carry = GOODIES })
 
--- The little food pictures come from the real ViewportFrames: same pieces, same camera.
-Scenes.icons = function()
-	local world = start()
-	local player = world:join({ runClient = true, name = "Me" })
-	world:step(1)
-	local FoodIcon = client(world, player, world.client.Hud.FoodIcon)
-	local list = {}
-	for food, info in world.Food.List do
-		local frame = world:asContext(world.clients[player].context, function()
-			return FoodIcon.new(food)
-		end)
-		world:step(0.5)
-		local parts = {}
-		for _, part in frame:GetDescendants() do
-			if part:IsA("BasePart") then
-				table.insert(parts, {
-					Model = part.Parent.Name, Part = part.Name, Visual = true, Color = color(part.Color),
-					Size = { part.Size.X, part.Size.Y, part.Size.Z }, CFrame = { part.CFrame:GetComponents() },
-				})
-			end
+-- Windows, over the yard with other players around.
+local function window(name, screen, options)
+	Scenes[name] = function()
+		local world = start()
+		for _, other in { { 420, "Fire", "Milo" }, { 1300, "Frost", "Zoe" }, { 2600, "Toxic", "Ava" } } do
+			local friend = world:join({ name = other[3] })
+			world:step(0.6)
+			give(world, friend, { Growth = other[1], Form = other[2] })
 		end
-		local eye = frame.CurrentCamera.CFrame.Position
-		table.insert(list, { Name = info.Id, Parts = parts, Eye = { eye.X, eye.Y, eye.Z }, FieldOfView = frame.CurrentCamera.FieldOfView })
+		local player = world:join({ runClient = true, screen = screen, name = "Me" })
+		world:step(1.5)
+		give(world, player, options.Give or {})
+		local pen = world.Layout.Pens[world.Actors.get(player).Pen]
+		stand(world, player, options.From or pen.Spawn, options.LookAt or pen.Center)
+		world:step(2)
+		if options.Away then
+			world:asServer(function()
+				world.Actors.get(player).Away = options.Away
+				world.Broadcast.me(player)
+			end)
+			world:step(0.5)
+		end
+		for _, press in options.Press or {} do
+			if press == "Main" and world.clients[player].screen.Input ~= "Touch" then
+				world:keyDown(player, "E")
+			else
+				world:tap(player, press)
+			end
+			world:step(0.3)
+		end
+		world:step(options.Wait or 0.5)
+		write(world, player, name, options.Camera and options.Camera(world, player))
 	end
-	fs.writeFile(`{OUT}/icons.list`, serde.encode("json", list))
-	world:assertClean()
+end
+local MIDDLE = { Growth = 420, Form = "Fire", Coins = 6400, Upgrades = { 2, 1, 1 }, Trophies = 2, Book = { Fire = 1, Toxic = 1 } }
+local RICH = { Growth = 16_000, Form = "Gold", Coins = 4.2e6, Upgrades = { 5, 5, 3 }, Trophies = 12, Book = { Plain = 1, Fire = 3, Toxic = 1, Frost = 2, Gold = 5 } }
+local BIG = { Growth = 15_300, Form = "Frost", Coins = 48_000, Upgrades = { 4, 3, 2 }, Trophies = 1, Book = { Toxic = 1 } }
+window("win_upgrades_smallphone", "SmallPhone", { Give = MIDDLE, Press = { "OpenUpgrades" } })
+window("win_upgrades_phone", "Phone", { Give = { Coins = 130 }, Press = { "OpenUpgrades" } })
+window("win_upgrades_laptop", "Laptop", { Give = MIDDLE, Press = { "OpenUpgrades" } })
+window("win_upgrades_console", "Console", { Give = RICH, Press = { "OpenUpgrades" } })
+window("win_book_smallphone", "SmallPhone", { Give = MIDDLE, Press = { "OpenBook" } })
+window("win_book_phone", "Phone", { Give = { Growth = 20 }, Press = { "OpenBook" } })
+window("win_book_laptop", "Laptop", { Give = RICH, Press = { "OpenBook" } })
+window("win_ready_phone", "Phone", { Give = BIG })
+window("win_ready_laptop", "Laptop", { Give = BIG })
+window("win_breakout_smallphone", "SmallPhone", { Give = BIG, Press = { "Main" } })
+window("win_breakout_laptop", "SmallTablet", { Give = BIG, Press = { "Main" } })
+window("win_away_smallphone", "SmallPhone", { Give = MIDDLE, Away = { Coins = 54_000, Seconds = 7200, Full = true } })
+window("win_away_console", "Console", { Give = RICH, Away = { Coins = 28_800_000, Seconds = 9000, Full = false } })
+window("win_menu_laptop", "Laptop", { Give = MIDDLE, From = Vector3.new(4, 0, 84), LookAt = Vector3.new(0, 20, 0) })
+-- The show, moment by moment, through the owner's camera.
+for index, moment in { 0.9, 1.5, 2.2, 3.1, 4.05, 4.6 } do
+	window(`show_{index}`, if index % 2 == 0 then "Phone" else "Laptop", {
+		Give = BIG, Press = { "Main", "Go" }, Wait = moment,
+		Camera = function(world, player)
+			local place = world:asContext(world.clients[player].context, function()
+				return world:service("Workspace").CurrentCamera.CFrame
+			end)
+			return { From = place.Position, At = (place * CFrame.new(0, 0, -30)).Position }
+		end,
+	})
 end
 
 local filter = process.args[1]
@@ -433,3 +494,8 @@ for name, scene in Scenes do
 		scene()
 	end
 end
+local list = {}
+for _, picture in pictures do
+	table.insert(list, picture)
+end
+fs.writeFile(`{OUT}/icons.list`, serde.encode("json", list))

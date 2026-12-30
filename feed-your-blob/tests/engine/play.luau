@@ -49,6 +49,10 @@ function Play.give(world, player, changes)
 		data.Blob.Form = changes.Form or data.Blob.Form
 		data.Coins = changes.Coins or data.Coins
 		data.Upgrades.CarrySlots = changes.CarrySlots or data.Upgrades.CarrySlots
+		data.Upgrades.SoftShoes = changes.SoftShoes or data.Upgrades.SoftShoes
+		data.Upgrades.BiggerPen = changes.BiggerPen or data.Upgrades.BiggerPen
+		data.Trophies = changes.Trophies or data.Trophies
+		data.Book = changes.Book or data.Book
 		world.Broadcast.pen(Play.actor(world, player))
 		world.Broadcast.me(player)
 	end)
@@ -79,7 +83,7 @@ function Play.sent(world, name) return world.sent[name] or 0 end
 -- Counts what clients ask for, and can swallow it.
 function Play.watch(world, ignore)
 	world.sent = {}
-	for _, name in { "Hello", "SetMode", "Grab", "Drop", "Feed" } do
+	for _, name in { "Hello", "SetMode", "Grab", "Drop", "Feed", "Buy", "BreakOut" } do
 		world.instances.eventOf(world.Remotes.get(name), "OnServerEvent"):Connect(function() world.sent[name] = (world.sent[name] or 0) + 1 end)
 	end
 end

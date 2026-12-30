@@ -3,6 +3,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Format = require(ReplicatedStorage.Shared.Logic.Format)
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local LayoutConfig = require(ReplicatedStorage.Shared.Config.LayoutConfig)
 local Ui = require(script.Parent.Ui)
@@ -12,8 +13,9 @@ local Messages = {}
 local SHOW_SECONDS = 2.4
 
 -- The words for one refused action, or nothing when the player does not need to know. Someone else
--- being faster, or a hiccup in the connection, just quietly puts things back.
-function Messages.forRefusal(reason: string, spot: number?): string?
+-- being faster, or a hiccup in the connection, just quietly puts things back. For "Poor", `spot` is
+-- how many coins are missing.
+function Messages.forRefusal(request: string, reason: string, spot: number?): string?
 	if reason == "Full" then
 		return "Hands full! Feed your blob first"
 	elseif reason == "Locked" and spot and LayoutConfig.Spots[spot] then
@@ -22,6 +24,13 @@ function Messages.forRefusal(reason: string, spot: number?): string?
 				return `{room.Name} opens at blob size {room.UnlockSize}`
 			end
 		end
+	end
+	if reason == "Poor" then
+		return if spot then `Need {Format.short(spot)} more coins` else "Not enough coins yet"
+	elseif request == "BreakOut" and reason == "TooFar" then
+		return "Go to your blob first!"
+	elseif reason == "HandsFull" then
+		return "Feed your blob first!"
 	end
 	return nil
 end
@@ -52,14 +61,14 @@ function Messages.new(parent: Instance)
 		Visible = false,
 	}, { Ui.round(12), savingText })
 	local popText = Ui.text({ Name = "Words", TextSize = 26, Edge = 3, Text = "" })
-	local pop = Ui.make("Frame", {
+	local pop = Ui.frame({
 		Name = "Pop",
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 0, 42),
 		Size = UDim2.fromOffset(560, 36),
 		BackgroundTransparency = 1,
 		Visible = false,
-	}, { popText })
+	}, { Ui.round(14), popText })
 	local holder = Ui.make("Frame", {
 		Name = "Messages",
 		AnchorPoint = Vector2.new(0.5, 0),
@@ -70,6 +79,21 @@ function Messages.new(parent: Instance)
 
 	local view = {}
 	local latest = 0
+	local waiting: { string } = {}
+
+	-- With a window open, messages cover its title instead of floating over what is inside. What was
+	-- said before is old news by then.
+	function view.setOver(y: number?)
+		pop.BackgroundTransparency = if y then 0 else 1
+		pop.Position = if y
+			then UDim2.new(0.5, 0, 0, (y - holder.Position.Y.Offset) / scale.Scale - 18)
+			else UDim2.new(0.5, 0, 0, 42)
+		if y then
+			latest += 1
+			table.clear(waiting)
+			pop.Visible = false
+		end
+	end
 
 	function view.place(layout: any)
 		scale.Scale = layout.Scale
@@ -77,16 +101,36 @@ function Messages.new(parent: Instance)
 		holder.Position = UDim2.new(0.5, 0, 0, 6 + math.ceil(86 * layout.Scale))
 	end
 
-	function view.pop(text: string)
+	local function show(text: string)
 		latest += 1
 		local mine = latest
 		popText.Text = text
 		pop.Visible = true
 		task.delay(SHOW_SECONDS, function()
 			if latest == mine then
-				pop.Visible = false
+				local after = table.remove(waiting, 1)
+				if after then
+					show(after)
+				else
+					pop.Visible = false
+				end
 			end
 		end)
+	end
+
+	-- Shows this right now, whatever was there before.
+	function view.pop(text: string)
+		table.clear(waiting)
+		show(text)
+	end
+
+	-- Waits for its turn.
+	function view.popNext(text: string)
+		if pop.Visible then
+			table.insert(waiting, text)
+		else
+			show(text)
+		end
 	end
 
 	local function updateSaving()

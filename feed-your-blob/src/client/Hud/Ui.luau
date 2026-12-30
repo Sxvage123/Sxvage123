@@ -69,4 +69,62 @@ function Ui.text(properties: { [string]: any }): any
 	return label
 end
 
+-- The game's own coin. Newer emoji are missing on older phones.
+function Ui.coin(size: number, properties: { [string]: any }?): any
+	local coin = Ui.frame({
+		Name = "Coin",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(size, size),
+		BackgroundColor3 = Ui.color("Coin"),
+	}, {
+		Ui.round(),
+		Ui.outline(size * 0.09, Color3.fromRGB(214, 142, 20)),
+		Ui.text({ Name = "Mark", Text = "$", TextSize = size * 0.71, TextColor3 = Color3.fromRGB(176, 110, 8), Edge = 0 }),
+	})
+	for name, value in properties or {} do
+		coin[name] = value
+	end
+	return coin
+end
+
+export type Button = { Button: any, Label: any, show: (text: string, color: string) -> () }
+
+-- A chunky button that sinks when pressed. Works with a finger, a mouse and a gamepad.
+function Ui.button(properties: { [string]: any }, press: () -> ()): Button
+	local DEPTH = 5
+	local label = Ui.text({ Name = "Words", TextSize = properties.TextSize or 22, Text = properties.Text or "" })
+	local face = Ui.frame({
+		Name = "Face",
+		Size = UDim2.new(1, 0, 1, -DEPTH),
+	}, { Ui.round(14), label })
+	local button = Ui.make("TextButton", {
+		Name = properties.Name,
+		AnchorPoint = properties.AnchorPoint or Vector2.zero,
+		Position = properties.Position,
+		Size = properties.Size,
+		AutoButtonColor = false,
+		BorderSizePixel = 0,
+		Text = "",
+		Parent = properties.Parent,
+	}, { Ui.round(14), Ui.outline(3), face })
+	button.InputBegan:Connect(function(input: InputObject)
+		if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+			face.Position = UDim2.fromOffset(0, DEPTH - 1)
+		end
+	end)
+	button.InputEnded:Connect(function()
+		face.Position = UDim2.fromOffset(0, 0)
+	end)
+	button.Activated:Connect(press)
+	local view = { Button = button, Label = label }
+	function view.show(text: string, color: string)
+		label.Text = text
+		face.BackgroundColor3 = Ui.color(color)
+		button.BackgroundColor3 = Ui.color(color):Lerp(Color3.new(0, 0, 0), 0.35)
+	end
+	view.show(properties.Text or "", properties.Color or "Off")
+	return view
+end
+
 return Ui

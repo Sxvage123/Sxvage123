@@ -16,6 +16,23 @@ local Signal = require(ReplicatedStorage.Shared.Signal)
 local BlobService = {}
 
 BlobService.sizedUp = Signal.new() -- (actor, sizeBefore, sizeAfter, form)
+BlobService.brokeOut = Signal.new() -- (actor, form, trophies)
+
+local paidAt = os.clock()
+
+-- Pays everyone for the time since the last payday. Call it before checking what someone can afford,
+-- because their screen counts coins up smoothly.
+function BlobService.payday()
+	local now = os.clock()
+	local elapsed = now - paidAt
+	paidAt = now
+	for player in Actors.all() do
+		local data = PlayerData.get(player)
+		if data then
+			data.Coins += elapsed * Economy.incomePerSecond(data.Blob, data.Trophies, false)
+		end
+	end
+end
 
 -- Returns why not, or nil when it worked.
 function BlobService.feed(actor: Actors.Actor): string?
@@ -51,6 +68,35 @@ function BlobService.feed(actor: Actors.Actor): string?
 	return nil
 end
 
+-- Swaps a full-grown blob for a trophy and a new tiny one. Returns why not, or nil when it worked.
+function BlobService.breakOut(actor: Actors.Actor): string?
+	local data = PlayerData.get(actor.Player)
+	if not data then
+		return "Invalid"
+	end
+	-- Food still in hand would make the new blob huge at once. It goes to the old one first.
+	if #actor.Carry > 0 then
+		return "HandsFull"
+	end
+	local limits, pen = GameConfig.Carry, LayoutConfig.Pens[actor.Pen]
+	if not Actors.isNear(actor, pen.Center, limits.FeedDistance, limits.FeedHeight) then
+		return "TooFar"
+	end
+	BlobService.payday()
+	local growth = data.Blob.Growth
+	local form = Economy.breakOut(data)
+	if not form then
+		return "TooSmall"
+	end
+	Broadcast.brokeOut(actor, form, growth)
+	Broadcast.pen(actor)
+	Broadcast.me(actor.Player)
+	BlobService.brokeOut:fire(actor, form, data.Trophies)
+	-- An hour of work deserves a save right now.
+	task.spawn(PlayerData.save, actor.Player)
+	return nil
+end
+
 function BlobService.start()
 	PlayerData.onReady(function(player)
 		local actor = Actors.get(player)
@@ -59,26 +105,18 @@ function BlobService.start()
 			Broadcast.me(player)
 		end
 	end)
-	local sinceCoins, sinceSync = 0, 0
+	paidAt = os.clock()
+	local sinceSync = 0
 	RunService.Heartbeat:Connect(function(delta)
-		sinceCoins += delta
 		sinceSync += delta
-		if sinceCoins < 1 then
-			return
+		if os.clock() - paidAt >= 1 then
+			BlobService.payday()
 		end
-		local elapsed = sinceCoins
-		sinceCoins = 0
-		local sync = sinceSync >= GameConfig.CoinSyncSeconds
-		if sync then
+		if sinceSync >= GameConfig.CoinSyncSeconds then
 			sinceSync = 0
-		end
-		for player in Actors.all() do
-			local data = PlayerData.get(player)
-			if data then
-				data.Coins += elapsed * Economy.incomePerSecond(data.Blob, data.Trophies, false)
-				if sync then
-					Broadcast.me(player)
-				end
+			BlobService.payday()
+			for player in Actors.all() do
+				Broadcast.me(player)
 			end
 		end
 	end)

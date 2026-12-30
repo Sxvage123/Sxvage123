@@ -9,17 +9,18 @@ local Broadcast = require(script.Parent.Broadcast)
 local CarryService = require(script.Parent.CarryService)
 local FoodService = require(script.Parent.FoodService)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local UpgradeService = require(script.Parent.UpgradeService)
 
 local RequestService = {}
 
 local greeted: { [Actors.Actor]: number } = setmetatable({}, { __mode = "k" }) :: any
 local HELLO_SECONDS = 5
 
-local function listen(name: string, handler: (Actors.Actor, any) -> ())
-	Remotes.get(name).OnServerEvent:Connect(function(player: Player, argument: any)
+local function listen(name: string, handler: (Actors.Actor, any, any) -> ())
+	Remotes.get(name).OnServerEvent:Connect(function(player: Player, first: any, second: any)
 		local actor = Actors.get(player)
 		if actor and Actors.allowRequest(actor) then
-			handler(actor, argument)
+			handler(actor, first, second)
 		end
 	end)
 end
@@ -46,6 +47,18 @@ function RequestService.start()
 		local reason = BlobService.feed(actor)
 		if reason then
 			Broadcast.refused(actor.Player, "Feed", reason)
+		end
+	end)
+	listen("Buy", function(actor, upgrade, level)
+		local reason = UpgradeService.buy(actor, upgrade, level)
+		if reason then
+			Broadcast.refused(actor.Player, "Buy", reason)
+		end
+	end)
+	listen("BreakOut", function(actor)
+		local reason = BlobService.breakOut(actor)
+		if reason then
+			Broadcast.refused(actor.Player, "BreakOut", reason)
 		end
 	end)
 end

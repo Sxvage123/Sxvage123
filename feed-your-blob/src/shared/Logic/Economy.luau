@@ -98,6 +98,20 @@ function Economy.feed(blob: Blob, foodId: string): FeedResult?
 	}
 end
 
+-- Turns a full-grown blob into a trophy and a page in the book, and starts a new one. Coins and
+-- upgrades are not touched. Returns the form it had, or nil when it is not big enough yet.
+function Economy.breakOut(data: { Blob: Blob, Trophies: number, Book: { [string]: number } }): string?
+	local blob = data.Blob
+	if Economy.sizeFor(blob.Growth) < Economy.MaxSize then
+		return nil
+	end
+	local form = if formById[blob.Form] then blob.Form else "Plain"
+	data.Trophies += 1
+	data.Book[form] = (data.Book[form] or 0) + 1
+	data.Blob = Economy.newBlob()
+	return form
+end
+
 function Economy.incomePerSecond(blob: Blob, trophies: number, doubleCoins: boolean): number
 	local base = BlobConfig.Sizes[Economy.sizeFor(blob.Growth)].Income
 	local form = formById[blob.Form] or formById.Plain
@@ -147,13 +161,22 @@ function Economy.movementNoise(mode: Mode, carryingHeavy: boolean, shoesLevel: n
 	return noise * shoesMultiplier(shoesLevel)
 end
 
+-- 0 to 1: how much quieter these shoes make every step.
+function Economy.shoesCut(level: number): number
+	return 1 - shoesMultiplier(level)
+end
+
+function Economy.offlineHours(penLevel: number): number
+	local hours = GameConfig.Offline.HoursByPenLevel
+	return hours[math.clamp(penLevel, 0, #hours - 1) + 1]
+end
+
 -- Coins earned while away. A clock that ran backwards earns nothing instead of going negative.
 function Economy.offlineEarnings(secondsAway: number, penLevel: number, incomePerSecond: number): number
 	if secondsAway ~= secondsAway or secondsAway < GameConfig.Offline.MinimumSeconds then
 		return 0
 	end
-	local hours = GameConfig.Offline.HoursByPenLevel
-	local cap = hours[math.clamp(penLevel, 0, #hours - 1) + 1] * 3600
+	local cap = Economy.offlineHours(penLevel) * 3600
 	return math.floor(math.min(secondsAway, cap) * incomePerSecond * GameConfig.Offline.IncomeMultiplier)
 end
 

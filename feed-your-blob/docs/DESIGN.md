@@ -126,8 +126,8 @@ One shared meter, 0 to 100, shown to everyone. Only players inside the house mak
 | Upgrade | Costs |
 |---|---|
 | Carry slots, 1 up to 6 | 100 / 750 / 5,000 / 30,000 / 150,000 |
-| Soft shoes, 10% less noise per level | 200 / 1,000 / 6,000 / 35,000 / 175,000 |
-| Bigger pen, offline time 1h to 2h / 4h / 8h | 2,000 / 20,000 / 100,000 |
+| Soft shoes, 10% less noise per level | 200 / 1,000 / 6,000 / 35,000 / 750,000 |
+| Bigger pen, offline time 1h to 2h / 4h / 8h | 2,000 / 20,000 / 1,000,000 |
 
 Soft shoes are a stat only. Do not change the avatar's shoes. Offline earnings pay 50% of the normal rate.
 

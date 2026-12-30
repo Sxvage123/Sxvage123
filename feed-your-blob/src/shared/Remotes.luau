@@ -10,6 +10,8 @@ local NAMES = {
 	"Grab", -- (spot)
 	"Drop", -- () drops the last food picked up
 	"Feed", -- () feeds everything carried
+	"Buy", -- (upgrade, level) the level it should become, so pressing twice never buys twice
+	"BreakOut", -- () only a full-grown blob can
 	-- server tells
 	"Me", -- (state) only to its owner
 	"Pen", -- (pen, state or nil) who has which pen, and their blob
@@ -17,6 +19,7 @@ local NAMES = {
 	"AllFood", -- (text) one byte per spot, sent once
 	"Carry", -- (pen, foods) what someone carries
 	"Fed", -- (pen, foods, growthBefore, growthAfter)
+	"BrokeOut", -- (pen, form, growth) this blob just smashed its fence; the new one comes right after
 	"Noise", -- (level) 0 to 100, when it changes
 	"Giant", -- (state {Phase, Ends, By}) asleep, stirring or awake; Ends is server time
 	"Slam", -- (circle, hitAt) a hand is coming; hitAt is server time

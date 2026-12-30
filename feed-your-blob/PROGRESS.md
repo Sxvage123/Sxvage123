@@ -17,8 +17,8 @@ Roblox Studio is not available on the build machine, so "tested" means tested in
 | 10 | The giant's body | Done, not yet seen in Studio or on a real phone | Reviewed over 4 rounds of renders, from player height in every room; 13 tests (moods, hand on time with up to 0.4 s of lag, never jumps, blocks fit his body, nothing piles up), 34 deliberate breaks: 28 caught, 5 more after new tests, 1 is caught by the tests of prompt 09 |
 | 11 | Kitchen | Done, not yet seen in Studio or on a real phone | 19 pieces, 29,966 triangles. Reviewed over 4 rounds of renders from player height in 12 places; 13 tests measure the real meshes against what players stand on (4,300 places to stand, every wall and side, big avatars, every food spot), 40 deliberate breaks: 37 caught, 2 more after new tests, 1 changed nothing |
 | 12 | Props, hiding spots, pens | Done, not yet seen in Studio or on a real phone | Reviewed over 4 rounds of renders, from player height at every hiding spot (outside and inside), the pens and the door; 22 tests measure cups, pens and yard against what players bump into, and play with pots, names, trophies and fences; 45 deliberate breaks: 37 caught, 7 more after new tests, 1 changed nothing |
-| 13 | Progression | Next | |
-| 14 | Shop | Queued | |
+| 13 | Progression | Done, not yet seen in Studio; the balance is only tested with pretend players | 35 new tests with the real buttons (from nothing to a second blob and back the next day, cheating, lag, lost messages, crashes, practice mode, every window on 7 kinds of screen), 60 pretend players for 6 blobs each, pictures of every window and of the show over 3 rounds; 53 deliberate breaks: 46 caught, 2 more after new tests, 4 showed useless lines that were deleted, 1 changed nothing |
+| 14 | Shop | Next | |
 | 15 | First 5 minutes | Queued | |
 | 16 | Game feel | Queued | |
 | 17 | Bug hunt | Queued | |
@@ -70,6 +70,14 @@ Roblox Studio is not available on the build machine, so "tested" means tested in
 - `tools/pictures.sh` plays scenes with the real code and draws what players would see. Look at them after every visual change; they caught upside-down pizza that no test noticed.
 - `tests/engine/play.luau` has shortcuts for tests that play the game with real clients. `tools/test.sh [filter]` runs the spec files side by side.
 - **Only Studio can tell:** whether the food pictures in the carry slots draw correctly, how Roblox's own emoji look, and how the touch buttons feel in the hand.
+- **Upgrades:** `Services/UpgradeService.buy(actor, upgrade, level)`. The player asks for the level it should become, so double taps never pay twice. On screen: `Actions.buy`, `canBuy`, and `purse()` (coins minus what is being bought right now).
+- **Breaking out:** `BlobService.breakOut(actor)`, near the pen with empty hands (food still in hand would make the new blob huge at once). `BlobService.brokeOut` is the hook. The show is `Views/BreakOutView`, about 5 seconds; `Views/Cutscene.play` borrows the camera and always gives it back. Use it for the countertop pan in prompt 15.
+- **Time away:** `Services/AwayService` pays once when a save opens, from Roblox's clock. Coins and "last seen" are in the same save, so a crash can neither lose nor double it.
+- **Windows:** `Hud/Windows` shows one at a time. A new one is a function that builds its inside and returns `title`, `update`, `focus`; add it in `Hud/init` and, if it needs a button, in `Hud/Menu` (there is room for a third one, for the shop). They close by themselves when the hand is coming. `Hud/Picture` makes 3D pictures of any model.
+- Keys: U upgrades, B book. Gamepad: Y upgrades, up on the pad for the book, B closes.
+- **Changed from DESIGN:** the last soft shoes cost 750,000 (not 175,000) and the last pen 1,000,000 (not 100,000). With DESIGN's prices everything was bought after 57 minutes and coins were useless from the second blob on. Now it takes about 160 minutes, almost four blobs.
+- **Balance with pretend players** (`lune run tests/run.luau 02-` prints it): 4 upgrades in the first 10 minutes, never more than about 6 minutes without one in the first half hour, first breakout at 52 to 55 minutes, later ones about 43.
+- **What is left when everything is bought:** more trophies (the pen shows five, the number on screen keeps counting) and the book. Players who eat whatever they find always end with a Frost or Gold Blob. Plain, Toxic and Fire only come on purpose, by leaving other special food alone; that takes no extra time. Coins have no use anymore at that point: see "Later".
 - **Saving:** `require(Server.Data)` gives `get`, `isSaving`, `onReady`, `onLeaving`, `save`, `grantPurchase`. Fields live in `Server/Data/Schema.luau`; a new field only needs a rule there.
 - Wrote our own save layer instead of using ProfileStore (DESIGN's first choice), because GitHub downloads are blocked on the build machine.
 - The player's `SaveStatus` attribute is `Loading`, `Ready` or `Practice`. `SaveProblem` says why (`offline`, `locked`, `newer`, `damaged`). The screen from prompt 08 must show both.
@@ -92,3 +100,8 @@ Roblox Studio is not available on the build machine, so "tested" means tested in
 
 ## Known problems
 - The packed models and the installer follow Roblox's docs, but have only run in the fake engine. They are the first thing to check in Studio. If they fail, importing the FBX files by hand is the backup.
+
+## Later (ideas that are not in DESIGN, on purpose not built)
+- Something to spend coins on forever, once every upgrade is bought: decorations for the pen, or treats that make the blob grow faster for a while. This is the first thing to add if players come back for a second day.
+- A list of the best blob raisers (most trophies), in the yard.
+- A reward for a full blob book.

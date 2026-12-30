@@ -14,6 +14,11 @@ export type Me = {
 	Slots: number,
 	Mode: string,
 	Trophies: number,
+	Upgrades: { [string]: number },
+	-- How many blobs of each form broke out.
+	Book: { [string]: number },
+	-- What was earned before this visit.
+	Away: { Coins: number, Seconds: number, Full: boolean }?,
 }
 export type Pen = { UserId: number, Name: string, Growth: number?, Form: string?, Trophies: number?, Level: number? }
 
@@ -37,6 +42,7 @@ State.penChanged = Signal.new() -- (pen)
 State.foodChanged = Signal.new() -- (spot)
 State.carryChanged = Signal.new() -- (pen, countBefore)
 State.fed = Signal.new() -- (pen, foods, growthBefore, growthAfter)
+State.brokeOut = Signal.new() -- (pen, form, growth)
 State.refused = Signal.new() -- (request, reason, spot)
 State.giantChanged = Signal.new() -- (phaseBefore)
 State.noiseChanged = Signal.new()
@@ -94,6 +100,9 @@ function State.start()
 	end)
 	on("Fed", function(pen, foods, before, after)
 		State.fed:fire(pen, foods, before, after)
+	end)
+	on("BrokeOut", function(pen, form, growth)
+		State.brokeOut:fire(pen, form, growth)
 	end)
 	on("Giant", function(giant)
 		local before = State.giant.Phase

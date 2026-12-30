@@ -31,6 +31,8 @@ type Drawn = {
 	Words: TextLabel?,
 	Trophies: { [number]: Rig.Rig },
 	Plain: Model?,
+	-- While the blob breaks out: "Before" keeps the new trophy a secret, "Smashed" also has no fence.
+	Show: string?,
 }
 local pens: { [number]: Drawn } = {}
 
@@ -141,7 +143,7 @@ local function showFence(pen: number, drawn: Drawn)
 			drawn.Plain = nil
 		end
 		rig:place(LayoutConfig.penFrame(LayoutConfig.Pens[pen]))
-		rig.Model.Parent = Pool.folder()
+		rig.Model.Parent = if drawn.Show == "Smashed" then nil else Pool.folder()
 		drawn.Fence, drawn.FenceModel = rig, wanted
 	end)
 end
@@ -162,12 +164,24 @@ local function paint(pen: number)
 		drawn.Words.Text = PenView.signText(pen)
 	end
 	for index, rig in drawn.Trophies do
-		local won = info ~= nil and (info.Trophies or 0) >= index
+		local secret = if drawn.Show then 1 else 0
+		local won = info ~= nil and (info.Trophies or 0) - secret >= index
 		rig:tint(if won then Settings.Won else Settings.NotWon)
 		rig.Parts.Trophy.Material = if won then Enum.Material.Metal else Enum.Material.SmoothPlastic
 		rig.Model.Parent = if info then Pool.folder() else nil
 	end
 	showFence(pen, drawn)
+end
+
+function PenView.setShow(pen: number, show: string?)
+	local drawn = pens[pen]
+	drawn.Show = show
+	for _, model in { drawn.Fence and drawn.Fence.Model or false, drawn.Plain or false } :: { any } do
+		if model then
+			model.Parent = if show == "Smashed" then nil else Pool.folder()
+		end
+	end
+	paint(pen)
 end
 
 function PenView.trophiesLit(pen: number): number
@@ -214,7 +228,8 @@ local function moveArrow(now: number)
 	if not rig then
 		return
 	end
-	if not pen or not info then
+	-- During the show it would only hang in front of the blob.
+	if not pen or not info or pens[pen].Show then
 		rig.Model.Parent = nil
 		return
 	end

@@ -274,6 +274,55 @@ return {
 		PathDistance = 150,
 	},
 
+	-- The show when a blob breaks out: it trembles and swells, smashes its fence, hops away and leaps
+	-- into the sky. Then the new one drops in.
+	BreakOut = {
+		SwellSeconds = 1.3,
+		SwellAmount = 0.16,
+		TrembleStuds = 0.5,
+		Hops = 2,
+		HopSeconds = 0.55,
+		HopLength = 26,
+		HopHeight = 15,
+		LeapSeconds = 0.95,
+		LeapLength = 260,
+		LeapHeight = 170,
+		Planks = 14,
+		PlankSpeedOut = 26,
+		PlankSpeedUp = 44,
+		PlankGravity = 90,
+		PlankSpin = 7,
+		DropSeconds = 0.45,
+		DropHeight = 34,
+		-- Its owner's camera watches from here: this far toward the house, to the side, and up.
+		CameraBack = 58,
+		CameraSide = 20,
+		CameraUp = 20,
+		CameraMoveSeconds = 0.5,
+		-- After the new blob lands.
+		LingerSeconds = 0.9,
+		PlankColors = {
+			Color3.fromRGB(226, 170, 104),
+			Color3.fromRGB(255, 246, 232),
+			Color3.fromRGB(255, 120, 150),
+			Color3.fromRGB(255, 201, 60),
+		},
+	},
+
+	-- Little 3D pictures in windows: which models, what the camera looks at and from which side, and
+	-- how much of it must fit.
+	Pictures = {
+		Blob = { Models = { "Blob" }, LookAt = Vector3.new(0, 5.6, 0), Half = 6.6, From = Vector3.new(0.35, 0.22, -1) },
+		Slippers = { Models = { "Slippers" }, LookAt = Vector3.new(0, 1.2, 0), Half = 3, From = Vector3.new(0.7, 0.6, -1) },
+		Pen = { Models = {}, LookAt = Vector3.new(0, 0, 0), Half = 15, From = Vector3.new(0.12, 0.62, -1) },
+	},
+
+	Upgrades = {
+		{ Id = "CarrySlots", Title = "Carry more", Words = "foods at once" },
+		{ Id = "SoftShoes", Title = "Soft shoes", Words = "quieter steps" },
+		{ Id = "BiggerPen", Title = "Bigger pen", Words = "of coins while away" },
+	},
+
 	-- How long to believe our own guess before asking what the server says.
 	PredictionSeconds = 3,
 
@@ -290,6 +339,12 @@ return {
 		Sneak = { 155, 107, 255 },
 		Drop = { 255, 107, 107 },
 		Off = { 122, 116, 140 },
+		Header = { 124, 92, 230 },
+		Card = { 255, 255, 255 },
+		Quiet = { 126, 114, 152 },
+		Empty = { 226, 220, 234 },
+		CantBuy = { 176, 170, 190 },
+		Trophy = { 255, 214, 96 },
 		NoiseLow = { 126, 217, 87 },
 		NoiseMid = { 255, 201, 60 },
 		NoiseHigh = { 255, 82, 82 },

@@ -35,6 +35,10 @@ local function meState(player: Player): any
 		Slots = Economy.carrySlots(data.Upgrades.CarrySlots, 0),
 		Mode = actor.Mode,
 		Trophies = data.Trophies,
+		Upgrades = table.clone(data.Upgrades),
+		Book = table.clone(data.Book),
+		-- What was earned before this visit. Sent every time, so it cannot get lost; shown once.
+		Away = actor.Away,
 	}
 end
 
@@ -85,6 +89,10 @@ end
 
 function Broadcast.fed(actor: Actors.Actor, foods: { number }, before: number, after: number)
 	Remotes.get("Fed"):FireAllClients(actor.Pen, foods, before, after)
+end
+
+function Broadcast.brokeOut(actor: Actors.Actor, form: string, growth: number)
+	Remotes.get("BrokeOut"):FireAllClients(actor.Pen, form, growth)
 end
 
 function Broadcast.refused(player: Player, request: string, reason: string, spot: number?)

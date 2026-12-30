@@ -45,20 +45,27 @@ local function touchButton(parent: Instance, name: string, icon: string, words: 
 		Text = "",
 		Parent = parent,
 	}, { Ui.round(), edge, picture, label })
-	local squeeze = Ui.make("UIScale", { Parent = button })
+	local grow = Ui.make("UIScale", { Parent = button })
+	local view = { Button = button, Label = label, Picture = picture, Edge = edge }
+	local squeeze, beat = 1, 1
+	function view.beat(size: number)
+		beat = size
+		grow.Scale = squeeze * beat
+	end
 	-- Act on touch down, not on release: it feels instant.
 	button.InputBegan:Connect(function(input)
 		if isPress(input) then
-			squeeze.Scale = 0.9
+			squeeze = 0.9
+			view.beat(beat)
 			press()
 		end
 	end)
 	button.InputEnded:Connect(function(input)
 		if isPress(input) then
-			squeeze.Scale = 1
+			squeeze = 1
+			view.beat(beat)
 		end
 	end)
-	local view = { Button = button, Label = label, Picture = picture, Edge = edge }
 	function view.place(circle: any)
 		button.Position = UDim2.fromOffset(circle.X, circle.Y)
 		button.Size = UDim2.fromOffset(circle.Size, circle.Size)
@@ -72,6 +79,8 @@ end
 local function describe(target: Interaction.Target): (string, string, string, string)
 	if target.Kind == "Feed" then
 		return "FEED", "😋", "Feed", "Feed your blob"
+	elseif target.Kind == "BreakOut" then
+		return "BREAK!", "💥", "Coin", "Break out!"
 	elseif target.Kind == "Full" then
 		return "FULL", "✋", "Off", "Hands full! Feed your blob"
 	elseif target.Kind == "Locked" then
@@ -172,11 +181,12 @@ function Buttons.new(parent: Instance)
 
 	local view = {}
 	local device = "Touch"
+	local quiet, layoutScale = false, 1
 
 	function view.setDevice(name: string)
 		device = name
-		touch.Visible = name == "Touch"
-		hints.Visible = name ~= "Touch"
+		touch.Visible = name == "Touch" and not quiet
+		hints.Visible = name ~= "Touch" and not quiet
 		local keys = (KEYS :: any)[name]
 		if keys then
 			promptKey.Text = keys.Main
@@ -187,12 +197,27 @@ function Buttons.new(parent: Instance)
 		view.update()
 	end
 
+	-- Steps aside while a window or a show has everyone's attention.
+	function view.setQuiet(on: boolean)
+		quiet = on
+		view.setDevice(device)
+	end
+
+	-- The break out button cannot be missed: it beats like a heart.
+	function view.tick()
+		local beating = Interaction.target.Kind == "BreakOut" and not quiet
+		local beat = if beating then 1 + 0.09 * math.abs(math.sin(os.clock() * 4)) else 1
+		main.beat(beat)
+		promptScale.Scale = layoutScale * beat
+	end
+
 	function view.place(layout: any, slotRows: number)
 		for name, button in { Main = main, Sprint = sprint, Sneak = sneak, Drop = drop } :: { [string]: any } do
 			button.place(layout[name])
 		end
-		promptScale.Scale = layout.Scale
+		layoutScale = layout.Scale
 		hintScale.Scale = layout.Scale
+		view.tick()
 		-- Just above the carry slots.
 		prompt.Position = UDim2.new(0, math.floor(layout.SlotsX), 1, -math.floor((14 + slotRows * 63) * layout.Scale + 6))
 	end
@@ -204,9 +229,12 @@ function Buttons.new(parent: Instance)
 		main.Button.BackgroundColor3 = Ui.color(color)
 		main.Button.BackgroundTransparency = if color == "Off" then 0.45 else 0.05
 		main.Edge.Color = if color == "Off" then Ui.color("Ink") else Color3.new(1, 1, 1)
-		prompt.Visible = device ~= "Touch" and sentence ~= ""
+		local breakOut = Interaction.target.Kind == "BreakOut"
+		prompt.BackgroundColor3 = Ui.color(if breakOut then "Grab" else "Ink")
+		prompt.BackgroundTransparency = if breakOut then 0 else 0.2
+		prompt.Visible = device ~= "Touch" and sentence ~= "" and not quiet
 		promptWords.Text = sentence
-		prompt.Size = UDim2.fromOffset(74 + #sentence * 11.5, 48)
+		prompt.Size = UDim2.fromOffset(78 + #sentence * 11.8, 48)
 
 		local carrying = #Actions.carrying() > 0
 		drop.Button.Visible = carrying

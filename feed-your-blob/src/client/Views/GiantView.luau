@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local ClientConfig = require(ReplicatedStorage.Shared.Config.ClientConfig)
+local Dust = require(script.Parent.Dust)
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local GiantBody = require(script.Parent.GiantBody)
 local Interaction = require(script.Parent.Parent.Interaction)
@@ -26,7 +27,7 @@ GiantView.dangerChanged = Signal.new() -- (danger)
 GiantView.landed = Signal.new() -- (circle)
 
 local Settings, Rules = ClientConfig.Giant, GameConfig.Giant
-local WARNING, DUST = "Warning", "Dust"
+local WARNING = "Warning"
 
 type Hit = {
 	Circle: CFrame,
@@ -37,9 +38,6 @@ type Hit = {
 	Live: boolean,
 }
 local slams: { Hit } = {}
-
-type Puff = { Rig: Rig.Rig, At: CFrame, Since: number }
-local puffs: { Puff } = {}
 
 local function finish(index: number)
 	local slam = table.remove(slams, index) :: Hit
@@ -74,30 +72,6 @@ local function drawWarning(slam: Hit, left: number, now: number)
 	-- Just above the ground, so the two surfaces do not fight.
 	rig:place(slam.Aim * CFrame.new(0, 0.1, 0), 1)
 	rig:stretchPart("Fill", Vector3.new(full, 1, full))
-end
-
-local function kickUpDust(at: CFrame)
-	Pool.borrow(DUST, function()
-		return true
-	end, function(rig)
-		rig.Model.Parent = Pool.folder()
-		table.insert(puffs, { Rig = rig, At = at, Since = os.clock() })
-	end)
-end
-
-local function drawDust()
-	for index = #puffs, 1, -1 do
-		local puff = puffs[index]
-		local age = (os.clock() - puff.Since) / Settings.DustSeconds
-		if age >= 1 then
-			Pool.giveBack(DUST, puff.Rig)
-			table.remove(puffs, index)
-		else
-			-- Spreads out fast, then sinks away.
-			local wide = 0.75 + 0.75 * (1 - (1 - age) ^ 3)
-			puff.Rig:place(puff.At, 1, Vector3.new(wide, math.max(0.02, 1.1 * (1 - age ^ 2)), wide))
-		end
-	end
 end
 
 function GiantView.slamCount(): number
@@ -142,7 +116,7 @@ function GiantView.start()
 				end
 			else
 				finish(index)
-				kickUpDust(slam.Aim)
+				Dust.puff(slam.Aim)
 				Shake.from(slam.Circle.Position)
 				GiantView.landed:fire(slam.Circle)
 			end
@@ -150,7 +124,6 @@ function GiantView.start()
 		if not danger and me and State.giant.Phase == "Awake" and LayoutConfig.isHidden(me) then
 			danger = "Safe"
 		end
-		drawDust()
 		GiantBody.update(delta, now)
 		if danger ~= GiantView.danger then
 			GiantView.danger = danger

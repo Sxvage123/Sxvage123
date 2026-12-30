@@ -15,12 +15,18 @@ export type Layout = {
 	SlotsPerRow: number,
 	-- The left thumb can land anywhere in here, so nothing important goes inside.
 	Thumb: Box,
+	-- The buttons that open windows: the first one's corner, their size, and the space between them.
+	Menu: { X: number, Y: number, Size: number, Gap: number },
+	-- Where a window may go: under the coins and the noise meter.
+	Window: Box,
 }
 
 local HudLayout = {
 	-- Before scaling.
 	SlotSize = 56,
 	SlotGap = 7,
+	TopWidth = 400,
+	MenuButtons = 3,
 }
 
 -- Where Roblox puts its jump button, for the moments before it exists.
@@ -55,7 +61,23 @@ function HudLayout.compute(width: number, height: number, touch: boolean, jump: 
 		local each = (HudLayout.SlotSize + HudLayout.SlotGap) * scale
 		slotsPerRow = math.clamp(math.floor((right - left + HudLayout.SlotGap * scale) / each), 2, 6)
 	end
+	-- On touch screens the menu sits left of the coins, out of the thumb's way. With a keyboard or a
+	-- gamepad it goes to the bottom left, because Roblox's chat fills the top left.
+	local gap = 6
+	local menuSize = math.max(50, 62 * scale)
+	if touch then
+		local room = width / 2 - HudLayout.TopWidth / 2 * scale - 14 - gap * (HudLayout.MenuButtons - 1)
+		menuSize = math.min(menuSize, room / HudLayout.MenuButtons)
+	end
+	local windowTop = 6 + math.ceil(80 * scale)
 	return {
+		Menu = {
+			X = if touch then 6 else 12,
+			Y = if touch then 6 else height - 12 - menuSize,
+			Size = menuSize,
+			Gap = gap,
+		},
+		Window = { X = 6, Y = windowTop, W = width - 12, H = height - windowTop - 6 },
 		Scale = scale,
 		Jump = place,
 		Main = main,

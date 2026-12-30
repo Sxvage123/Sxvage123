@@ -14,7 +14,9 @@ local Models = require(ReplicatedStorage.Shared.Models)
 local Client = script.Parent
 local Actions = require(Client.Actions)
 local BlobView = require(Client.Views.BlobView)
+local BreakOutView = require(Client.Views.BreakOutView)
 local CarryView = require(Client.Views.CarryView)
+local Dust = require(Client.Views.Dust)
 local FoodView = require(Client.Views.FoodView)
 local GiantView = require(Client.Views.GiantView)
 local HideoutView = require(Client.Views.HideoutView)
@@ -36,6 +38,8 @@ Actions.start()
 FoodView.start()
 CarryView.start()
 BlobView.start()
+Dust.start()
+BreakOutView.start()
 GiantView.start()
 Hud.start()
 Interaction.start()
@@ -55,6 +59,8 @@ task.spawn(function()
 	for _, food in FoodConfig.List do
 		table.insert(names, `Food_{food.Id}`)
 	end
+	-- For the big moment, which must not stutter.
+	table.insert(names, "Plank")
 	Models.preload(names)
 end)
 

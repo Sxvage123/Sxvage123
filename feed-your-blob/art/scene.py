@@ -129,7 +129,7 @@ def draw(shot):
 
 
 def draw_icons():
-    """Food pictures for the carry slots, from the same camera the game uses."""
+    """The little 3D pictures in slots and windows, from the same camera the game uses."""
     with open(os.path.join(SHOTS, "icons.list")) as handle:
         icons = json.load(handle)
     os.makedirs(os.path.join(SHOTS, "icons"), exist_ok=True)
@@ -140,8 +140,10 @@ def draw_icons():
         # Light comes from the camera's side, as in the game.
         bpy.data.objects["Sun"].rotation_euler = (math.radians(40), 0, math.radians(20))
         add_parts(icon["Parts"])
-        lens = 18 / math.tan(math.radians(icon["FieldOfView"] / 2))
-        kit.shoot(f"../../build/snapshots/icons/{icon['Name']}", to_blender(icon["Eye"]), (0, 0, 0), size=(160, 160), lens=lens, samples=16)
+        # Roblox's field of view is top to bottom. Blender's is along the longer side.
+        wide = icon["Wide"]
+        lens = 18 / math.tan(math.radians(icon["FieldOfView"] / 2)) / max(wide, 1)
+        kit.shoot(f"../../build/snapshots/icons/{icon['Name']}", to_blender(icon["Eye"]), to_blender(icon["LookAt"]), size=(int(320 * wide), 320), lens=lens, samples=16)
     bpy.context.scene.render.film_transparent = False
 
 

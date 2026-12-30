@@ -22,7 +22,13 @@ Actions.carryChanged = Signal.new() -- () what we show in our own hands changed
 Actions.feeding = Signal.new() -- (foods) we just threw these to the blob
 Actions.refused = Signal.new() -- (request, reason, spot) worth telling the player about
 
+Actions.bought = Signal.new() -- (upgrade) the server agreed
+Actions.buyingChanged = Signal.new()
+
 local pending: { Pending } = {}
+-- Upgrades we asked for, and the level each should become.
+local buying: { [string]: number } = {}
+local breaking = false
 local feedAt = nil :: number?
 local MODE_GAP_SECONDS = 0.12
 local modeSent, modeQueued = "Walk", false
@@ -114,6 +120,66 @@ function Actions.feed()
 	end)
 end
 
+local function price(upgrade: string): number?
+	local me = State.me
+	return me and Economy.upgradeCost(upgrade, me.Upgrades[upgrade])
+end
+
+-- Coins we can still spend: what is being paid for right now is already gone.
+function Actions.purse(): number
+	local coins = State.coinsNow()
+	for upgrade in buying do
+		coins -= price(upgrade) or 0
+	end
+	return math.max(0, coins)
+end
+
+function Actions.isBuying(upgrade: string): boolean
+	return buying[upgrade] ~= nil
+end
+
+function Actions.canBuy(upgrade: string): boolean
+	local cost = price(upgrade)
+	return cost ~= nil and buying[upgrade] == nil and Actions.purse() >= cost
+end
+
+function Actions.buy(upgrade: string)
+	local me, cost = State.me, price(upgrade)
+	if not me or not cost or buying[upgrade] then
+		return
+	end
+	if Actions.purse() < cost then
+		Actions.refused:fire("Buy", "Poor", math.ceil(cost - Actions.purse()))
+		return
+	end
+	local level = me.Upgrades[upgrade] + 1
+	buying[upgrade] = level
+	Remotes.get("Buy"):FireServer(upgrade, level)
+	Actions.buyingChanged:fire()
+	task.delay(ClientConfig.PredictionSeconds, function()
+		if buying[upgrade] == level then
+			buying[upgrade] = nil
+			Actions.buyingChanged:fire()
+		end
+	end)
+end
+
+function Actions.isReadyToBreakOut(): boolean
+	local me = State.me
+	return me ~= nil and not breaking and Economy.sizeFor(me.Growth) >= Economy.MaxSize
+end
+
+function Actions.breakOut()
+	if not Actions.isReadyToBreakOut() then
+		return
+	end
+	breaking = true
+	Remotes.get("BreakOut"):FireServer()
+	task.delay(ClientConfig.PredictionSeconds, function()
+		breaking = false
+	end)
+end
+
 function Actions.drop()
 	if #Actions.carrying() > 0 and not feedAt then
 		Remotes.get("Drop"):FireServer()
@@ -179,11 +245,24 @@ function Actions.start()
 		elseif request == "Feed" then
 			feedAt = nil
 			changed()
+		elseif request == "Buy" then
+			table.clear(buying)
+			Actions.buyingChanged:fire()
+		elseif request == "BreakOut" then
+			breaking = false
 		end
 		Actions.refused:fire(request, reason, spot)
 	end)
 	State.meChanged:connect(function()
 		Actions.updateSpeed()
+		local me = State.me :: State.Me
+		for upgrade, level in table.clone(buying) do
+			if me.Upgrades[upgrade] >= level then
+				buying[upgrade] = nil
+				Actions.buyingChanged:fire()
+				Actions.bought:fire(upgrade)
+			end
+		end
 	end)
 end
 

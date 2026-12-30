@@ -9,7 +9,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy  # noqa: E402, F401
 import kit  # noqa: E402
-from kit import Model, Part, ball, box, carve, cylinder, join, lathe, prism, shade, tube  # noqa: E402
+from kit import Model, Part, ball, box, carve, cylinder, fuse, join, lathe, prism, shade, tube  # noqa: E402
 from kitchen import BRASS, CORAL, CREAM, INK, LAYOUT, MAPLE, STEEL, STOVE, WHITE, WOOD, WOOD_DARK, _basis, at, slab, solid  # noqa: E402
 from mathutils import Vector  # noqa: E402
 
@@ -238,6 +238,44 @@ def wall_tools():
     return Model("WallTools", [_placed("WallTools", join(*parts), 2400)], grounded=False)
 
 
+def slipper():
+    """One fuzzy bunny slipper, toe to the front (-Y). Only a picture in the upgrade window: nobody wears it."""
+    pink, soft = "#ff9fc0", "#ffe3ee"
+    body = fuse(
+        ball(1, 24, 14).scale(1.25, 1.35, 1.05).move(0, -1.35, 0.95),
+        ball(1, 24, 14).scale(1.12, 1.5, 0.95).move(0, 0.9, 0.82),
+        voxel=0.13, soften=8, triangles=1500,
+    )
+    body = carve(body, ball(1, 20, 12).scale(0.82, 1.35, 1.1).move(0, 1.0, 1.55), box(6, 9, 2).move(0, 0, -0.86))
+
+    def paint(p, n):
+        inside = (p.x / 0.86) ** 2 + ((p.y - 1.0) / 1.4) ** 2 + ((p.z - 1.55) / 1.15) ** 2
+        if inside < 1.0:
+            return soft
+        return "#e0708f" if p.z < 0.34 else pink
+
+    parts = [body.paint(paint)]
+    for side in (-1, 1):
+        ear = ball(1, 14, 10).scale(0.36, 0.22, 1.0).move(0, 0, 0.9)
+        ear.paint(lambda p, n: "#ff6f9f" if n.y < -0.55 and abs(p.x) < 0.24 and 0.35 < p.z < 1.5 else pink)
+        parts.append(ear.rotate(x=-14, y=side * 16).move(side * 0.5, -1.2, 1.65))
+        parts.append(ball(0.17, 10, 8).move(side * 0.42, -2.4, 1.36).paint(INK))
+        parts.append(ball(0.15, 10, 6).scale(1, 0.5, 0.7).move(side * 0.72, -2.3, 1.02).paint("#ff6f9f"))
+    parts.append(ball(0.2, 10, 8).scale(1.2, 0.8, 0.8).move(0, -2.66, 1.12).paint("#e0507f"))
+    return join(*parts)
+
+
+def slippers():
+    pair = join(slipper().rotate(z=10).move(-1.5, 0, -0.14), slipper().rotate(z=-10).move(1.5, 0.35, -0.14))
+    return Model("Slippers", [Part("Slippers", pair, budget=7000)])
+
+
+def plank():
+    """A board of a smashed fence, spinning around its middle. White, so it can match any fence."""
+    board = box(5, 0.7, 1.2, 0.16, 1).paint("#ffffff")
+    return Model("Plank", [Part("Plank", board, tint=True, budget=140, ao=0.1)], grounded=False)
+
+
 def _placed(name, shape, budget, **more):
     """A part modeled where it belongs in the world."""
     low, high = shape.bounds
@@ -249,7 +287,7 @@ def _placed(name, shape, budget, **more):
 def preview(models):
     kit.game_light()
     kit.studio(ground=True)
-    spread = {"Hideout_Mug": (30, 0), "Hideout_Bowl": (6, 0), "Hideout_Pot": (-18, 0), "SmallPot": (18, -14), "Arrow": (-4, -14), "Books": (-48, 0), "Crate": (50, 4), "UtensilJar": (-34, -10)}
+    spread = {"Hideout_Mug": (30, 0), "Hideout_Bowl": (6, 0), "Hideout_Pot": (-18, 0), "SmallPot": (18, -14), "Arrow": (-4, -14), "Books": (-48, 0), "Crate": (50, 4), "UtensilJar": (-34, -10), "Slippers": (2, -24), "Plank": (-12, -16)}
     for model in models:
         if model.name in spread:
             model.place((*spread[model.name], 0), turn=12 if "Hideout" in model.name else 0, tints={"*": (255, 210, 60)})
@@ -260,7 +298,7 @@ def preview(models):
 
 def main():
     kit.reset()
-    models = [mug(), bowl(), pot(), small_pot(), arrow(), books(), crate(), jar(), towel(), wall_tools()]
+    models = [mug(), bowl(), pot(), small_pot(), arrow(), books(), crate(), jar(), towel(), wall_tools(), slippers(), plank()]
     for model in models:
         print(f"  {model.name:24} {model.triangles:6}")
     kit.export("Props", models)

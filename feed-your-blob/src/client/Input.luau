@@ -3,15 +3,34 @@
 local UserInputService = game:GetService("UserInputService")
 
 local Actions = require(script.Parent.Actions)
+local Hud = require(script.Parent.Hud)
 local Interaction = require(script.Parent.Interaction)
 
 local Input = {}
+
+local function back()
+	if not Hud.closeWindow() then
+		Actions.drop()
+	end
+end
 
 local PRESS: { [Enum.KeyCode]: () -> () } = {
 	[Enum.KeyCode.E] = Interaction.press,
 	[Enum.KeyCode.ButtonX] = Interaction.press,
 	[Enum.KeyCode.Q] = Actions.drop,
-	[Enum.KeyCode.ButtonB] = Actions.drop,
+	[Enum.KeyCode.ButtonB] = back,
+	[Enum.KeyCode.U] = function()
+		Hud.toggle("Upgrades")
+	end,
+	[Enum.KeyCode.ButtonY] = function()
+		Hud.toggle("Upgrades")
+	end,
+	[Enum.KeyCode.B] = function()
+		Hud.toggle("Book")
+	end,
+	[Enum.KeyCode.DPadUp] = function()
+		Hud.toggle("Book")
+	end,
 }
 local HOLD: { [Enum.KeyCode]: Actions.Mode } = {
 	[Enum.KeyCode.LeftShift] = "Sprint",
@@ -39,7 +58,8 @@ end
 
 function Input.start()
 	UserInputService.InputBegan:Connect(function(input, typing)
-		if typing then
+		-- A selected button swallows gamepad presses, but B must still close the window.
+		if typing and not (input.KeyCode == Enum.KeyCode.ButtonB and Hud.openWindow()) then
 			return
 		end
 		local press = PRESS[input.KeyCode]

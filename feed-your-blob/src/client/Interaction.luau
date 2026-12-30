@@ -1,6 +1,6 @@
 --!strict
 -- Works out what the one big button would do right now: grab the nearest food, feed the blob, or
--- nothing, and why.
+-- let a full-grown blob break out, or nothing, and why.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -12,7 +12,7 @@ local Signal = require(ReplicatedStorage.Shared.Signal)
 local State = require(script.Parent.State)
 
 export type Target = {
-	Kind: "Grab" | "Feed" | "Full" | "Locked" | "None",
+	Kind: "Grab" | "Feed" | "BreakOut" | "Full" | "Locked" | "None",
 	Spot: number?,
 	Food: number?,
 	-- The blob size that opens the room, when Kind is "Locked".
@@ -24,6 +24,9 @@ local Interaction = {}
 local NONE: Target = { Kind = "None" }
 Interaction.target = NONE
 Interaction.changed = Signal.new() -- (target)
+Interaction.askedToBreakOut = Signal.new()
+-- Off while a window is open, so nobody grabs things by accident behind it.
+Interaction.enabled = true
 
 local LOOK_EVERY = 0.1
 
@@ -39,10 +42,12 @@ local function find(): Target
 		return NONE
 	end
 	local limits = GameConfig.Carry
-	if #Actions.carrying() > 0 then
-		local away = LayoutConfig.Pens[me.Pen].Center - here
-		if away.X ^ 2 + away.Z ^ 2 <= limits.FeedPromptDistance ^ 2 and math.abs(away.Y) <= limits.FeedHeight then
+	local home = LayoutConfig.Pens[me.Pen].Center - here
+	if home.X ^ 2 + home.Z ^ 2 <= limits.FeedPromptDistance ^ 2 and math.abs(home.Y) <= limits.FeedHeight then
+		if #Actions.carrying() > 0 then
 			return { Kind = "Feed" }
+		elseif Actions.isReadyToBreakOut() then
+			return { Kind = "BreakOut" }
 		end
 	end
 	local best, bestDistance = nil :: number?, limits.GrabPromptDistance ^ 2
@@ -79,9 +84,14 @@ end
 
 -- The big button, the E key and the gamepad all end up here.
 function Interaction.press()
+	if not Interaction.enabled then
+		return
+	end
 	Interaction.refresh()
 	local target = Interaction.target
-	if target.Kind == "Grab" and target.Spot then
+	if target.Kind == "BreakOut" then
+		Interaction.askedToBreakOut:fire()
+	elseif target.Kind == "Grab" and target.Spot then
 		Actions.grab(target.Spot)
 	elseif target.Kind == "Feed" then
 		Actions.feed()

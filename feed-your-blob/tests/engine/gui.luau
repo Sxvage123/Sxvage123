@@ -103,9 +103,13 @@ function Gui.install(world: any)
 			if not client then
 				return data[workspace].props.CurrentCamera
 			end
-			client.camera = client.camera or engine.create("Camera")
+			if not client.camera then
+				client.camera = engine.create("Camera")
+				data[client.camera].props.CameraType = roblox.Enum.CameraType.Custom
+			end
 			local character = data[player].props.Character
-			if character then
+			-- A game that films something itself keeps the camera where it put it.
+			if character and client.camera.CameraType.Name ~= "Scriptable" then
 				local root = character.HumanoidRootPart.CFrame
 				data[client.camera].props.CFrame = roblox.CFrame.lookAt((root * roblox.CFrame.new(3, 7, 17)).Position, (root * roblox.CFrame.new(0, 1.5, -6)).Position)
 			end
@@ -140,8 +144,17 @@ function Gui.install(world: any)
 				local at, size, scale = resolve(instance)
 				table.insert(list, { Instance = instance, X = at.X, Y = at.Y + screen.Top, W = size.X, H = size.Y, Scale = scale })
 			end
-			for _, child in data[instance].children do
-				visit(child)
+			-- Siblings are drawn in ZIndex order, and in the order they were added within that.
+			local order = {}
+			for index, child in data[instance].children do
+				local z = if engine.isA(data[child].className, "GuiObject") then child.ZIndex else 0
+				table.insert(order, { child = child, z = z, index = index })
+			end
+			table.sort(order, function(a, b)
+				return if a.z ~= b.z then a.z < b.z else a.index < b.index
+			end)
+			for _, item in order do
+				visit(item.child)
 			end
 		end
 		for _, gui in data[player.PlayerGui].children do
@@ -226,11 +239,28 @@ function Gui.install(world: any)
 		if not shown(button) then
 			error(`{name} is hidden, so nobody can tap it`, 2)
 		end
+		-- Whatever is drawn on top there gets the touch, if it listens to touches at all.
+		local at, size = resolve(button)
+		local x, y = at.X + size.X / 2, at.Y + size.Y / 2 + (world.clients[player].screen or Gui.Screens.Desktop).Top
+		local top = nil
+		for _, item in world:screenshot(player) do
+			local object = item.Instance
+			if (engine.isA(data[object].className, "GuiButton") or object.Active) and x >= item.X and x <= item.X + item.W and y >= item.Y and y <= item.Y + item.H then
+				top = object
+			end
+		end
+		if top ~= button then
+			error(`{name} is covered by {top and top.Name}, so nobody can tap it`, 2)
+		end
 		local touch = inputObject(roblox.Enum.UserInputType.Touch)
 		engine.eventOf(button, "InputBegan"):fireTo(nil, touch)
 		world:step(0.05)
 		if data[button].parent then
 			engine.eventOf(button, "InputEnded"):fireTo(nil, touch)
+			if shown(button) then
+				engine.eventOf(button, "Activated"):fireTo(nil, touch)
+				world:step(0.05)
+			end
 		end
 	end
 	world.isShown = function(_, instance: any)
