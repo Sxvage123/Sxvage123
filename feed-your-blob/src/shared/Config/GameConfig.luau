@@ -55,6 +55,21 @@ return {
 		MinimumSeconds = 60,
 	},
 
+	Saving = {
+		-- Roblox allows about 20 saves per player per minute. This uses 3.
+		AutosaveSeconds = 20,
+		-- A server that has not saved for this long has crashed, so its lock can be taken.
+		-- This is also the longest wait for a player whose server crashed.
+		StaleSeconds = 50,
+		-- Pauses between tries when Roblox's save service fails.
+		LoadRetries = { 1, 2, 4, 8 },
+		ReleaseRetries = { 0.5, 1, 2, 4, 6, 6 },
+		LockedRetrySeconds = 3,
+		-- Roblox closes a server 30 seconds after asking it to stop.
+		ShutdownSeconds = 27,
+		ReceiptsKept = 200,
+	},
+
 	Trophy = {
 		IncomeBonus = 0.25,
 	},

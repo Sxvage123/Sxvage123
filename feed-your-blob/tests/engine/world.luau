@@ -14,6 +14,9 @@ World.__index = World
 local CFrame, Vector3 = roblox.CFrame, roblox.Vector3
 local EPOCH = 1767225600 -- a fixed start date keeps every run identical
 
+-- Counted across every world, because two real servers never make the same ID.
+local guidCount = 0
+
 -- Mesh data is large and never changes during a run, so read each file once.
 local textCache = {}
 local function readText(path: string): string
@@ -366,14 +369,29 @@ function World.buildServices(self: any)
 	}
 
 	-- DataStores -------------------------------------------------------------------------------
-	local function storeCall(action: string, name: string, key: string)
-		self.task.wait(self.options.dataStoreDelay or 0.1)
-		if self.dataStoreFailure and self.dataStoreFailure(action, key) then
+	-- Tests can set `dataStoreFailure = function(action, key)` to return true (the request fails)
+	-- or "after" (the write works, but Roblox reports a failure, which really happens).
+	self.storeCalls = {}
+	local function storeCall(action: string, name: string, key: string, commit: (() -> ())?)
+		local delay = self.options.dataStoreDelay or 0.1
+		if type(delay) == "function" then
+			delay = delay(action, key)
+		end
+		table.insert(self.storeCalls, { action = action, key = key, at = self.scheduler.now })
+		self.task.wait(delay)
+		local failure = self.dataStoreFailure and self.dataStoreFailure(action, key)
+		if failure ~= true and commit then
+			commit()
+		end
+		if failure then
 			error(`502: API Services rejected request with error: {action} {name}/{key}`, 0)
 		end
 	end
 	methods.DataStoreService = {
 		GetDataStore = function(_, name)
+			if self.options.unpublished then
+				error("You must publish this place to the web to access DataStore.", 0)
+			end
 			self.stores[name] = self.stores[name] or {}
 			local store = engine.create("DataStore")
 			data[store].name = name
@@ -386,22 +404,47 @@ function World.buildServices(self: any)
 			return deepCopy(self.stores[store.Name][key])
 		end,
 		SetAsync = function(store, key, value)
-			storeCall("Set", store.Name, key)
 			assertStorable(self, value, key)
-			self.stores[store.Name][key] = deepCopy(value)
+			local copy = deepCopy(value)
+			storeCall("Set", store.Name, key, function()
+				self.stores[store.Name][key] = copy
+			end)
 		end,
 		UpdateAsync = function(store, key, transform)
-			storeCall("Update", store.Name, key)
-			local result = transform(deepCopy(self.stores[store.Name][key]))
-			if result ~= nil then
-				assertStorable(self, result, key)
-				self.stores[store.Name][key] = deepCopy(result)
-			end
+			local values = self.stores[store.Name]
+			local result
+			storeCall("Update", store.Name, key, function()
+				while true do
+					local before = values[key]
+					local finished = false
+					local thread = coroutine.create(function()
+						result = transform(deepCopy(before))
+						finished = true
+					end)
+					local ok, message = coroutine.resume(thread)
+					if not ok then error(message, 0) end
+					assert(finished, "the UpdateAsync function paused, which Roblox does not allow")
+					if result == nil then
+						return
+					end
+					assertStorable(self, result, key)
+					result = deepCopy(result)
+					-- Another server can write in between. Roblox then runs the function again.
+					if self.beforeCommit then
+						self.beforeCommit(key)
+					end
+					if values[key] == before then
+						values[key] = result
+						return
+					end
+				end
+			end)
 			return deepCopy(result)
 		end,
 		RemoveAsync = function(store, key)
-			storeCall("Remove", store.Name, key)
-			self.stores[store.Name][key] = nil
+			storeCall("Remove", store.Name, key, function()
+				self.stores[store.Name][key] = nil
+			end)
 		end,
 	}
 
@@ -641,8 +684,8 @@ function World.buildServices(self: any)
 	}
 	methods.HttpService = {
 		GenerateGUID = function(_, braces)
-			self.guid = (self.guid or 0) + 1
-			local id = string.format("%s-%08d", self.options.jobId or "job-1", self.guid)
+			guidCount += 1
+			local id = string.format("%s-%08d", self.options.jobId or "job-1", guidCount)
 			return if braces == false then id else `\{{id}\}`
 		end,
 	}
@@ -934,9 +977,16 @@ function World.leave(self: any, player: any)
 end
 
 -- Runs shutdown handlers like a closing server (each gets up to 30 seconds).
-function World.close(self: any)
-	for _, player in self:service("Players"):GetPlayers() do
-		self:leave(player)
+-- Roblox does not promise whether players leave before or after BindToClose starts, so tests can
+-- choose: "first" (default), "last" or "never".
+function World.close(self: any, playersLeave: string?)
+	local function everyoneLeaves()
+		for _, player in self:service("Players"):GetPlayers() do
+			self:leave(player)
+		end
+	end
+	if (playersLeave or "first") == "first" then
+		everyoneLeaves()
 	end
 	local running = 0
 	for _, fn in self.closing do
@@ -947,6 +997,9 @@ function World.close(self: any)
 				running -= 1
 			end)
 		end)
+	end
+	if playersLeave == "last" then
+		everyoneLeaves()
 	end
 	local started = self.scheduler.now
 	while running > 0 and self.scheduler.now - started < 30 do

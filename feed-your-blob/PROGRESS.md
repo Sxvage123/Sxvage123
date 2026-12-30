@@ -10,8 +10,8 @@ Roblox Studio is not available on the build machine, so "tested" means tested in
 | 03 | Blob model | Done | Rendered and reviewed over 6 rounds, blink test, FBX re-imported and measured, 3 export tests |
 | 04 | Food models | Done | Reviewed front, back and at 64 pixels over 6 rounds; 2 new tests on size and weight |
 | 05 | Getting models into Roblox | Done, not yet opened in Studio | 15 tests, every triangle compared with the Blender export, 16 deliberate breaks all caught |
-| 06 | Saving | Next | |
-| 07 | Core loop | Queued | |
+| 06 | Saving | Done, not yet run on real Roblox | 30 tests (crashes, two servers, outages, damaged saves, purchases, shutdown), about 28 deliberate breaks caught |
+| 07 | Core loop | Next | |
 | 08 | Controls and HUD | Queued | |
 | 09 | Noise and the giant | Queued | |
 | 10 | Giant model | Queued | |
@@ -36,6 +36,12 @@ Roblox Studio is not available on the build machine, so "tested" means tested in
 - **Visuals are built on each player's device, never on the server.** Roblox does not send runtime meshes to players; they would see a checkerboard. The server only owns invisible collision parts and state.
 - `art/encode.py` (run by `tools/check.sh`) packs `art/out/*.json` into `src/shared/MeshData`. Each piece must stay under 190,000 characters.
 - Phones have a strict memory budget for runtime meshes, so each one is converted and released right after building.
+- **Saving:** `require(Server.Data)` gives `get`, `isSaving`, `onReady`, `onLeaving`, `save`, `grantPurchase`. Fields live in `Server/Data/Schema.luau`; a new field only needs a rule there.
+- Wrote our own save layer instead of using ProfileStore (DESIGN's first choice), because GitHub downloads are blocked on the build machine.
+- The player's `SaveStatus` attribute is `Loading`, `Ready` or `Practice`. `SaveProblem` says why (`offline`, `locked`, `newer`, `damaged`). The screen from prompt 08 must show both.
+- Studio playtests use a separate store (`Players_Studio`), so they can never damage live saves.
+- After a server crash a player waits under a minute for their save. Everything since the last autosave (20 seconds) is lost.
+- `grantPurchase` must be the only way Robux purchases are given (prompt 14).
 - Eyelids: rest at 0, half shut near 60, fully closed at 128 degrees around X (Blender axes).
 - Blob add-ons are over DESIGN's 500 triangles (1,280 to 3,760). At most 6 blobs exist per server, so the whole set stays under 60,000.
 - Foods are 674 to 1,848 triangles, over DESIGN's 1,200 cap. About 24 are near a player at once, roughly 34,000 triangles. Check this on a real phone.
@@ -45,6 +51,7 @@ Roblox Studio is not available on the build machine, so "tested" means tested in
 - Config is read by the Blender scripts through `tools/dump-config.luau`. Never retype a number in Python.
 
 ## The user must do these in Studio
+- To test saving in Studio: publish the place, then turn on **Enable Studio Access to API Services** in Experience Settings > Security. Without it the game still runs, with an unsaved practice blob.
 - Follow `docs/IMPORT-GUIDE.md`. One pasted line turns all packed models into permanent assets.
 - Avatar Settings: preset **Player Choice**, and avatar type **R15 and R6**, so nobody's avatar is changed. Scripts cannot set this.
 
