@@ -35,7 +35,7 @@ function html(shot, pictures) {
       const align = { Left: 'flex-start', Center: 'center', Right: 'flex-end' }[o.Align];
       style += `justify-content:${align};`;
       const stroke = edge ? `-webkit-text-stroke:${edge.Thickness * 2}px ${rgba(edge.Color)};paint-order:stroke fill;` : '';
-      inside = `<span data-name="${o.Name}" style="font-size:${o.TextSize}px;color:${rgba(o.TextColor)};${stroke}">${o.Text}</span>`;
+      inside = `<span data-name="${o.Name}" style="font-size:${o.TextSize}px;color:${rgba(o.TextColor, o.TextOpacity)};${stroke}">${o.Text}</span>`;
     }
     if (o.Food && pictures[o.Food]) inside = `<img src="${pictures[o.Food]}" style="width:100%;height:100%;object-fit:contain">`;
     return `<div class="o" style="${style}">${inside}</div>`;

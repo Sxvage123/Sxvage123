@@ -16,6 +16,7 @@ local Actions = require(Client.Actions)
 local BlobView = require(Client.Views.BlobView)
 local CarryView = require(Client.Views.CarryView)
 local FoodView = require(Client.Views.FoodView)
+local GiantView = require(Client.Views.GiantView)
 local Hud = require(Client.Hud)
 local Input = require(Client.Input)
 local Interaction = require(Client.Interaction)
@@ -25,6 +26,7 @@ Actions.start()
 FoodView.start()
 CarryView.start()
 BlobView.start()
+GiantView.start()
 Hud.start()
 Interaction.start()
 Input.start()
@@ -39,7 +41,7 @@ end)
 
 -- Get the models ready in the order they are likely to be seen.
 task.spawn(function()
-	local names = { "Blob" }
+	local names = { "Blob", "Warning" }
 	for _, food in FoodConfig.List do
 		table.insert(names, `Food_{food.Id}`)
 	end

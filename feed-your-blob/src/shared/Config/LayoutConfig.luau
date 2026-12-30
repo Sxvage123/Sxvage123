@@ -8,6 +8,8 @@ export type Solid = { Name: string, Min: Vector3, Max: Vector3, Barrier: boolean
 -- A sloped or flat walkway. From and To are the middle of its top surface at each end.
 export type Ramp = { Name: string, From: Vector3, To: Vector3, Width: number }
 export type Spot = { Room: string, Position: Vector3 }
+-- An upside-down cup or bowl. Anyone under it is safe from the giant. `Open` is where the way in is.
+export type Hideout = { Position: Vector3, Radius: number, Height: number, Open: Vector3 }
 export type Pen = { Center: Vector3, Spawn: Vector3 }
 
 local COUNTER_Y, TABLE_Y, LOW_SHELF_Y = 56, 64, 28
@@ -67,6 +69,20 @@ Layout.Ramps = {
 	{ Name = "TableBridge", From = Vector3.new(20, COUNTER_Y, -58), To = Vector3.new(20, TABLE_Y, -28), Width = 14 },
 } :: { Ramp }
 
+-- Hiding spots ------------------------------------------------------------------------------------
+
+local function hideout(x: number, y: number, z: number, openX: number, openZ: number): Hideout
+	return { Position = Vector3.new(x, y, z), Radius = 7, Height = 15, Open = Vector3.new(openX, 0, openZ) }
+end
+Layout.Hideouts = {
+	hideout(-100, 0, 62, 1, 0),
+	hideout(46, 0, 22, 0, 1),
+	hideout(-22, 0, -46, 0, 1),
+	hideout(22, COUNTER_Y, -91, 0, 1),
+	hideout(112, COUNTER_Y, -91, -1, 0),
+	hideout(-61, TABLE_Y, 29, 1, 0),
+} :: { Hideout }
+
 -- Food ---------------------------------------------------------------------------------------------
 
 Layout.Spots = {} :: { Spot }
@@ -85,7 +101,7 @@ row("Floor", 0, -10, { -20, 14, 60, 92 })
 row("Floor", 0, -36, { -40, 0, 74 })
 
 row("Counter", COUNTER_Y, -66, { -44, -24, -4, 38, 58, 78, 98 })
-row("Counter", COUNTER_Y, -88, { -50, -32, -14, 4, 22, 40, 58, 76, 94, 112 })
+row("Counter", COUNTER_Y, -88, { -50, -32, -14, 4, 40, 58, 76, 94 })
 
 row("Fridge", COUNTER_Y, -60, { -114, -95, -76 })
 row("Fridge", COUNTER_Y, -76, { -114, -95, -76 })
@@ -143,6 +159,97 @@ Layout.Routes = {
 		Vector3.new(-14, TABLE_Y, 6),
 	},
 } :: { [string]: { Vector3 } }
+
+-- Is this position under a cup or bowl?
+function Layout.isHidden(position: Vector3): boolean
+	for _, spot in Layout.Hideouts do
+		local away = position - spot.Position
+		if away.X ^ 2 + away.Z ^ 2 <= spot.Radius ^ 2 and away.Y >= -1 and away.Y <= spot.Height then
+			return true
+		end
+	end
+	return false
+end
+
+-- The ground under a position, lying flat on it with +Y pointing away from the surface. Ramps give
+-- a tilted result. nil over a bottomless drop.
+function Layout.groundUnder(position: Vector3): CFrame?
+	local height, up = -math.huge, Vector3.yAxis
+	for _, block in Layout.Solids do
+		local low, high = block.Min, block.Max
+		local over = position.X >= low.X and position.X <= high.X and position.Z >= low.Z and position.Z <= high.Z
+		if over and not block.Barrier and high.Y <= position.Y + 1 and high.Y > height then
+			height = high.Y
+		end
+	end
+	for _, ramp in Layout.Ramps do
+		local along = ramp.To - ramp.From
+		local flat = Vector3.new(along.X, 0, along.Z)
+		local offset = position - ramp.From
+		local progress = offset:Dot(flat) / flat:Dot(flat)
+		local side = flat.Unit:Cross(Vector3.yAxis)
+		if progress >= 0 and progress <= 1 and math.abs(offset:Dot(side)) <= ramp.Width / 2 then
+			local top = ramp.From.Y + along.Y * progress
+			if top <= position.Y + 1 and top > height then
+				height, up = top, side:Cross(along).Unit
+			end
+		end
+	end
+	if height == -math.huge then
+		return nil
+	end
+	local here = Vector3.new(position.X, height, position.Z)
+	local right = up:Cross(Vector3.zAxis).Unit
+	return CFrame.fromMatrix(here, right, up)
+end
+
+-- Where someone ends up by going straight ahead for a while: up and down ramps, but stopping at
+-- walls, furniture and the edge of a drop. nil if they are not above any ground.
+function Layout.walkFrom(position: Vector3, travel: Vector3): CFrame?
+	local ground = Layout.groundUnder(position)
+	local length = travel.Magnitude
+	if not ground or length < 0.1 then
+		return ground
+	end
+	local STRIDE, KNEE, BODY = 3, 2, 4
+	local steps = math.ceil(length / STRIDE)
+	local step = travel / steps
+	for _ = 1, steps do
+		local ahead = (ground :: CFrame).Position + step
+		local nextGround = Layout.groundUnder(ahead + Vector3.new(0, KNEE, 0))
+		local blocked = false
+		for _, block in Layout.Solids do
+			local low, high = block.Min, block.Max
+			local tall = high.Y > ahead.Y + KNEE and low.Y < ahead.Y + BODY
+			if tall and ahead.X >= low.X and ahead.X <= high.X and ahead.Z >= low.Z and ahead.Z <= high.Z then
+				blocked = true
+			end
+		end
+		if blocked or not nextGround or nextGround.Position.Y < ahead.Y - KNEE - 1 or Layout.isHidden(ahead) then
+			break
+		end
+		ground = nextGround
+	end
+	return ground
+end
+
+-- Is there something overhead, so a hand cannot come straight down?
+function Layout.isCovered(position: Vector3): boolean
+	for _, block in Layout.Solids do
+		local low, high = block.Min, block.Max
+		if
+			not block.Barrier
+			and position.X >= low.X
+			and position.X <= high.X
+			and position.Z >= low.Z
+			and position.Z <= high.Z
+			and low.Y > position.Y
+		then
+			return true
+		end
+	end
+	return false
+end
 
 function Layout.isInside(position: Vector3): boolean
 	local min, max = Layout.House.Min, Layout.House.Max

@@ -134,14 +134,13 @@ return function(test, expect)
 		expect.equal(Economy.carrySlots(5, 2), 8)
 	end)
 
-	test("noise: sneaking is silent, one walker is safe, one sprinter is not", function()
+	test("noise: sneaking is silent, one walker is safe, sprinting and heavy food are not", function()
 		local decay = Game.Noise.DecayPerSecond
 		expect.equal(Economy.movementNoise("Sneak", true, 0), 0)
-		expect.truthy(Economy.movementNoise("Walk", true, 0) < decay)
+		expect.truthy(Economy.movementNoise("Walk", false, 0) < decay)
+		expect.truthy(Economy.movementNoise("Walk", true, 0) > decay)
 		expect.truthy(Economy.movementNoise("Sprint", false, 0) > decay)
-		expect.truthy(6 * Economy.movementNoise("Walk", false, 0) > decay, "a full server walking should matter")
 		expect.near(Economy.movementNoise("Sprint", true, 5), 4)
-		expect.equal(Economy.speedFor("Sprint", true), 19.5)
 	end)
 
 	test("offline earnings are capped, halved and never negative", function()

@@ -145,7 +145,7 @@ function Gui.install(world: any)
 			end
 		end
 		for _, gui in data[player.PlayerGui].children do
-			if gui.Name == "Hud" then
+			if (gui.Name == "Hud" or gui.Name == "Cover") and gui.Enabled then
 				visit(gui)
 			end
 		end

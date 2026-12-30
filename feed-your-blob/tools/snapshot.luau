@@ -98,6 +98,7 @@ local function write(world, player, name, camera)
 		if object:IsA("TextLabel") or object:IsA("TextButton") then
 			entry.Text, entry.TextSize = object.Text, object.TextSize * item.Scale
 			entry.TextColor, entry.Align = color(object.TextColor3), object.TextXAlignment.Name
+			entry.TextOpacity = 1 - object.TextTransparency
 		end
 		local food = object:GetAttribute("Food")
 		if food then
@@ -163,8 +164,13 @@ local function kitchen(name, screen, options)
 		stand(world, player, place + Vector3.new(4, 0, 7), place + Vector3.new(-20, 0, -40))
 		world:step(1.2)
 		local Hud = client(world, player, world.client.Hud)
+		if options.Noise then
+			world:asServer(function()
+				world.Broadcast.noise(options.Noise * 100)
+				world.Broadcast.giant({ Phase = if options.Noise > 0.6 then "Stirring" else "Asleep" })
+			end)
+		end
 		world:asContext(world.clients[player].context, function()
-			Hud.setNoise(options.Noise, options.Words)
 			if options.Pop then
 				Hud.pop(options.Pop)
 			end
@@ -231,14 +237,56 @@ close("blob_eating", function(world, player)
 	world:step(0.42)
 end)
 
+-- The giant is awake and a hand is coming down at `At`, landing `Left` seconds from now.
+local function slam(name, screen, options)
+	Scenes[name] = function()
+		local world = start()
+		local player = world:join({ runClient = true, screen = screen, name = "Me" })
+		world:step(1.5)
+		give(world, player, { Growth = 210, Coins = 1840, CarrySlots = 3 })
+		carry(world, player, { "Donut", "Strawberry" })
+		stand(world, player, options.From, options.From + (options.Facing or Vector3.new(0, 0, -40)))
+		world:step(1.5)
+		world:asServer(function()
+			world:requireModule(world.server.Services.GiantService).wake()
+		end)
+		world:step(1.6)
+		world:asServer(function()
+			local ground = world.Layout.groundUnder(options.At + Vector3.new(0, 3, 0))
+			world.Broadcast.slam(ground, world:service("Workspace"):GetServerTimeNow() + 2.2)
+		end)
+		local left = 2.2 - options.Left
+		if options.Walk then
+			for _ = 1, math.floor(left * 20) do
+				stand(world, player, world:position(player) - Vector3.new(0, 3, 0) + options.Walk / 20, options.From + options.Facing * 10)
+				world:step(0.05)
+			end
+		else
+			world:step(left)
+		end
+		if options.Caught then
+			world:asServer(function()
+				world.Broadcast.caught(world.Actors.get(player), { 1 })
+			end)
+			world:step(0.4)
+		end
+		write(world, player, name)
+	end
+end
+slam("giant_move_phone", "Phone", { From = Vector3.new(0, 0, 66), At = Vector3.new(0, 0, 60), Left = 0.8 })
+slam("giant_stop_smallphone", "SmallPhone", { From = Vector3.new(20, 0, 70), At = Vector3.new(-18, 0, 70), Left = 0.9, Facing = Vector3.new(-40, 0, 0), Walk = Vector3.new(-16, 0, 0) })
+slam("giant_ramp_laptop", "Laptop", { From = Vector3.new(118, 14, 24), At = Vector3.new(118, 26, 4), Left = 0.5 })
+slam("giant_hand_phone", "Phone", { From = Vector3.new(0, 0, 80), At = Vector3.new(0, 0, 55), Left = 0.07 })
+slam("giant_caught_phone", "Phone", { From = Vector3.new(0, 0, 66), At = Vector3.new(0, 0, 60), Left = -0.2, Caught = true })
+
 local GOODIES = { "Donut", "Cupcake", "Strawberry", "Cookie" }
-kitchen("phone_grab", "Phone", { Noise = 0.2, Words = "Shhh..." })
+kitchen("phone_grab", "Phone", { Noise = 0.2 })
 kitchen("smallphone_busiest", "SmallPhone", {
 	Give = { Growth = 5900, Coins = 987_654_321, CarrySlots = 5 }, Carry = { "Donut", "Burger", "Milk", "PizzaSlice", "GoldenEgg" },
-	Noise = 0.86, Words = "The giant is waking up!", Pop = "Hands full! Feed your blob first", Mode = "Sprint", Status = "Practice",
+	Noise = 0.86, Pop = "Hands full! Feed your blob first", Mode = "Sprint", Status = "Practice",
 })
-kitchen("tablet_grab", "SmallTablet", { Give = { Growth = 160, Coins = 5230, CarrySlots = 2 }, Carry = { "Chili" }, Room = "Counter", Noise = 0.55, Words = "The giant is stirring...", Mode = "Sneak" })
-kitchen("laptop_grab", "Laptop", { Give = { Growth = 160, Coins = 5230, CarrySlots = 2 }, Carry = { "Cookie" }, Room = "Counter", Noise = 0.4, Words = "Shhh..." })
+kitchen("tablet_grab", "SmallTablet", { Give = { Growth = 160, Coins = 5230, CarrySlots = 2 }, Carry = { "Chili" }, Room = "Counter", Noise = 0.55, Mode = "Sneak" })
+kitchen("laptop_grab", "Laptop", { Give = { Growth = 160, Coins = 5230, CarrySlots = 2 }, Carry = { "Cookie" }, Room = "Counter", Noise = 0.4 })
 home("phone_feed", "Phone", { Give = { Growth = 210, Coins = 1840, CarrySlots = 3 }, Carry = GOODIES })
 home("desktop_feed", "Desktop", { Give = { Growth = 210, Coins = 1840, CarrySlots = 3 }, Carry = GOODIES })
 home("console_feed", "Console", { Give = { Growth = 15_000, Coins = 4.2e6, CarrySlots = 5, Form = "Gold" }, Carry = GOODIES })

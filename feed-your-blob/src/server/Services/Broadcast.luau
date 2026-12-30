@@ -89,6 +89,28 @@ function Broadcast.refused(player: Player, request: string, reason: string, spot
 	Remotes.get("Refused"):FireClient(player, request, reason, spot)
 end
 
+-- The last thing said about the giant, for players who arrive later.
+local giantState: any = nil
+local noiseLevel = 0
+
+function Broadcast.giant(state: any)
+	giantState = state
+	Remotes.get("Giant"):FireAllClients(state)
+end
+
+function Broadcast.noise(level: number)
+	noiseLevel = level
+	Remotes.get("Noise"):FireAllClients(level)
+end
+
+function Broadcast.slam(circle: CFrame, hitAt: number)
+	Remotes.get("Slam"):FireAllClients(circle, hitAt)
+end
+
+function Broadcast.caught(actor: Actors.Actor, foods: { number })
+	Remotes.get("Caught"):FireAllClients(actor.Pen, foods)
+end
+
 -- The whole picture, for someone who just started listening.
 function Broadcast.everything(player: Player, allFood: string)
 	Remotes.get("AllFood"):FireClient(player, allFood)
@@ -97,6 +119,10 @@ function Broadcast.everything(player: Player, allFood: string)
 		if #actor.Carry > 0 then
 			Remotes.get("Carry"):FireClient(player, actor.Pen, foodList(actor))
 		end
+	end
+	if giantState then
+		Remotes.get("Giant"):FireClient(player, giantState)
+		Remotes.get("Noise"):FireClient(player, noiseLevel)
 	end
 	Broadcast.me(player)
 end

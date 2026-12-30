@@ -61,6 +61,20 @@ return {
 		AnimateDistance = 160,
 	},
 
+	Giant = {
+		-- The hand drops at the very end of the warning, rests, then lifts away.
+		HandDropSeconds = 0.22,
+		HandRestSeconds = 0.35,
+		HandLiftSeconds = 0.45,
+		HandHeight = 60,
+		HandReach = 40,
+		MarkHeight = 5,
+		-- Warn a little outside the circle too.
+		DangerMargin = 1,
+	},
+
+	Caught = { FadeInSeconds = 0.25, HoldSeconds = 0.5, FadeOutSeconds = 0.5 },
+
 	-- How long to believe our own guess before asking what the server says.
 	PredictionSeconds = 3,
 
@@ -69,6 +83,8 @@ return {
 		Paper = { 255, 250, 240 },
 		Coin = { 255, 201, 60 },
 		Growth = { 126, 217, 87 },
+		Danger = { 255, 60, 60 },
+		Asleep = { 116, 160, 255 },
 		Grab = { 255, 176, 46 },
 		Feed = { 87, 209, 99 },
 		Sprint = { 63, 169, 245 },

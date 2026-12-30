@@ -26,12 +26,20 @@ State.carry = {} :: { [number]: { number } }
 -- The spot that was emptied most recently: where food in someone's new trail came from.
 State.lastTaken = nil :: number?
 
+export type Giant = { Phase: "Asleep" | "Stirring" | "Awake", Ends: number?, By: string? }
+State.giant = { Phase = "Asleep" } :: Giant
+State.noise = 0
+
 State.meChanged = Signal.new()
 State.penChanged = Signal.new() -- (pen)
 State.foodChanged = Signal.new() -- (spot)
 State.carryChanged = Signal.new() -- (pen, countBefore)
 State.fed = Signal.new() -- (pen, foods, growthBefore, growthAfter)
 State.refused = Signal.new() -- (request, reason, spot)
+State.giantChanged = Signal.new() -- (phaseBefore)
+State.noiseChanged = Signal.new()
+State.slam = Signal.new() -- (circle, hitAt) hitAt is server time
+State.caught = Signal.new() -- (pen, foods)
 
 local HELLO_RETRY_SECONDS = 6
 local meAt = 0
@@ -83,6 +91,21 @@ function State.start()
 	end)
 	on("Fed", function(pen, foods, before, after)
 		State.fed:fire(pen, foods, before, after)
+	end)
+	on("Giant", function(giant)
+		local before = State.giant.Phase
+		State.giant = giant
+		State.giantChanged:fire(before)
+	end)
+	on("Noise", function(level)
+		State.noise = level
+		State.noiseChanged:fire()
+	end)
+	on("Slam", function(circle, hitAt)
+		State.slam:fire(circle, hitAt)
+	end)
+	on("Caught", function(pen, foods)
+		State.caught:fire(pen, foods)
 	end)
 	on("Refused", function(request, reason, spot)
 		State.refused:fire(request, reason, spot)

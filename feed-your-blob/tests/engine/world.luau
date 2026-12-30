@@ -780,6 +780,13 @@ function World.buildEnvironment(self: any)
 		Instance = { new = engine.publicNew },
 		Content = self.content,
 		Random = Random,
+		TweenInfo = {
+			new = function(seconds: number?, style: any?, direction: any?, repeats: number?, reverses: boolean?, delay: number?)
+				assert(style == nil or tostring(style):find("^Enum%.EasingStyle%."), "TweenInfo.new wants an EasingStyle second")
+				assert(direction == nil or tostring(direction):find("^Enum%.EasingDirection%."), "TweenInfo.new wants an EasingDirection third")
+				return table.freeze({ Time = seconds or 1, RepeatCount = repeats or 0, Reverses = reverses or false, DelayTime = delay or 0 })
+			end,
+		},
 	}
 	for name, value in roblox :: any do
 		if self.environment[name] == nil and type(value) ~= "function" then

@@ -18,20 +18,58 @@ return {
 
 	Noise = {
 		Max = 100,
-		StirAt = 50,
+		StirAt = 60,
+		-- Once stirring, he only settles below this, so his mood does not flicker.
+		CalmAt = 35,
 		DropFood = 10,
 		KnockPot = 20,
-		DecayPerSecond = 3,
+		-- One player's bangs count at most this often, so spamming them cannot wake him alone.
+		BangGapSeconds = 4,
+		-- How fast the meter falls on its own, and while people are in the house but keeping quiet.
+		-- Sneaking together calms him quickly, so it always feels worth it.
+		DecayPerSecond = 1.2,
+		CalmDecayPerSecond = 5,
+		QuietBelow = 0.4,
+		-- Bigger groups are judged more gently: total noise is divided by 1 + this per extra player.
+		GroupEase = 0.5,
+		-- How often movement is measured.
+		ListenSeconds = 0.25,
+		-- Moving this much faster than a mode allows counts as the next louder mode, whatever the
+		-- player's device claims. Generous, because positions arrive in small jumps.
+		SpeedTolerance = 1.35,
 	},
 
 	Giant = {
 		AwakeSeconds = 15,
 		GraceSeconds = 20,
-		SlamEvery = 2.5,
-		WarningSeconds = 1.5,
-		SlamRadius = 14,
+		-- Opening his eyes takes this long, so nobody is attacked out of nowhere.
+		WakeUpSeconds = 2,
+		SlamEvery = 3,
+		-- Time to react (about half a second), plus lag, plus walking out from the very middle.
+		WarningSeconds = 2.2,
+		-- He aims where people are heading: between this much and all of the way they would get before
+		-- the hand lands. That makes one simple rule: run on without looking and you are caught, stop
+		-- or turn and you are safe. Below 0.8 runners slip out in front.
+		LeadMin = 0.8,
+		LeadMax = 1,
+		-- What the warning circle shows, and the slightly smaller part that really hits.
+		SlamRadius = 12,
+		HitRadius = 10.5,
+		-- How far above the ground of the circle a hit can reach.
+		HitHeight = 14,
+		-- To be caught you must still be there this long after the hand lands. Players see
+		-- themselves escape a moment before the server does.
+		LagGraceSeconds = 0.2,
 		-- How far back "loudest player" looks.
 		LoudnessMemorySeconds = 10,
+		-- Quieter than this over that time (one walking step or so), and he does not know you exist.
+		LoudnessToNotice = 0.75,
+		-- He does not pick on someone who only just walked in.
+		SafeOnEntrySeconds = 4,
+		-- With nobody left to look for, he gives up early.
+		EmptyHouseSeconds = 3,
+		-- The caught player's screen goes dark before they are moved home.
+		CaughtPauseSeconds = 0.35,
 	},
 
 	Carry = {

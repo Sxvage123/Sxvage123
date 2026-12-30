@@ -5,11 +5,14 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
 local Actions = require(script.Parent.Actions)
+local Alarm = require(script.Alarm)
 local Buttons = require(script.Buttons)
 local Economy = require(ReplicatedStorage.Shared.Logic.Economy)
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local GiantView = require(script.Parent.Views.GiantView)
 local HudLayout = require(script.HudLayout)
 local Interaction = require(script.Parent.Interaction)
+local LayoutConfig = require(ReplicatedStorage.Shared.Config.LayoutConfig)
 local Messages = require(script.Messages)
 local Slots = require(script.Slots)
 local State = require(script.Parent.State)
@@ -18,18 +21,13 @@ local Ui = require(script.Ui)
 
 local Hud = {}
 
-local COINS_EVERY = 0.1
+local COUNT_EVERY = 0.1
 
-local topBar, slots, buttons, messages
+local topBar, slots, buttons, messages, alarm
 local screen: ScreenGui
 
 function Hud.pop(text: string)
 	messages.pop(text)
-end
-
--- `level` is 0 to 1, or nil outside the kitchen.
-function Hud.setNoise(level: number?, words: string?)
-	topBar.setNoise(level, words)
 end
 
 local function device(): string
@@ -61,6 +59,7 @@ local function place()
 	slots.place(layout)
 	buttons.place(layout, slots.rows())
 	messages.place(layout)
+	alarm.place(layout)
 end
 
 function Hud.start()
@@ -76,6 +75,7 @@ function Hud.start()
 	slots = Slots.new(screen)
 	buttons = Buttons.new(screen)
 	messages = Messages.new(screen)
+	alarm = Alarm.new(screen, playerGui)
 
 	local sizeBefore: number?
 	State.meChanged:connect(function()
@@ -109,6 +109,29 @@ function Hud.start()
 		end
 	end)
 
+	local function updateNoise()
+		local here = Interaction.myPosition()
+		topBar.updateNoise(here ~= nil and LayoutConfig.isInside(here))
+	end
+	State.noiseChanged:connect(updateNoise)
+	State.giantChanged:connect(function(before)
+		updateNoise()
+		local giant = State.giant
+		if giant.Phase == "Awake" then
+			messages.pop(if giant.By then `{giant.By} woke the giant!` else "THE GIANT IS AWAKE!")
+		elseif giant.By then
+			messages.pop(`{giant.By} sang a lullaby. Zzz...`)
+		elseif before == "Awake" then
+			messages.pop("Phew! He fell asleep again")
+		end
+	end)
+	GiantView.dangerChanged:connect(alarm.setDanger)
+	State.caught:connect(function(pen)
+		if pen == State.myPen() then
+			alarm.caught()
+		end
+	end)
+
 	local function changeDevice()
 		buttons.setDevice(device())
 		place()
@@ -132,8 +155,9 @@ function Hud.start()
 
 	task.spawn(function()
 		while true do
-			task.wait(COINS_EVERY)
+			task.wait(COUNT_EVERY)
 			topBar.tick()
+			updateNoise()
 		end
 	end)
 end

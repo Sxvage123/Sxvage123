@@ -24,6 +24,11 @@ return {
 	GoldCrown = {
 		GoldCrown = { Size = { 5.8218, 4.0543, 5.5069 }, Offset = { -0, 0, 0 }, Center = { 0.2809, 9.0587, 0.14 } },
 	},
+	Warning = {
+		Ring = { Size = { 24, 0.7771, 24 }, Offset = { -0, 0, 0 }, Center = { 0, 0.4114, 0 } },
+		Fill = { Size = { 20.8, 0.44, 20.8 }, Offset = { -0, 0, 0 }, Center = { 0, 0.2, 0 } },
+		Mark = { Size = { 2.7, 8.2, 2.7 }, Offset = { -0, 0, 0 }, Center = { 0, 4.1, 0 } },
+	},
 	Food_Crumb = {
 		Crumb = { Size = { 3, 1.5924, 2.0956 }, Offset = { -0, 0, 0 }, Center = { 0, 0.7962, 0 } },
 	},

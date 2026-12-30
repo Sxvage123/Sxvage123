@@ -103,6 +103,7 @@ function InstanceEngine.new(world: any)
 	local classGetters: { [string]: { [string]: (any) -> any } } = {}
 	engine.classGetters = classGetters
 	engine.isA = isA
+	engine.propertyInfo = propertyInfo
 	engine.data = data
 	engine.count = 0
 

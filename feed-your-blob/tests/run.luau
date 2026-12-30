@@ -1,5 +1,6 @@
 --!nonstrict
--- Runs every tests/specs/*.spec.luau file. Usage: lune run tests/run [name filter]
+-- Runs every tests/specs/*.spec.luau file. Usage: lune run tests/run [file filter]
+-- ONLY="words" runs just the tests with those words in their name.
 local fs = require("@lune/fs")
 local process = require("@lune/process")
 
@@ -50,6 +51,10 @@ for _, file in files do
 	local fileStart = os.clock()
 	local count = 0
 	local function test(name: string, fn: () -> ())
+		local only = process.env.ONLY
+		if only and not name:find(only, 1, true) then
+			return
+		end
 		local testStart = os.clock()
 		local ok, err = xpcall(fn, function(problem)
 			return `{problem}\n{debug.traceback()}`

@@ -17,6 +17,10 @@ local NAMES = {
 	"AllFood", -- (text) one byte per spot, sent once
 	"Carry", -- (pen, foods) what someone carries
 	"Fed", -- (pen, foods, growthBefore, growthAfter)
+	"Noise", -- (level) 0 to 100, when it changes
+	"Giant", -- (state {Phase, Ends, By}) asleep, stirring or awake; Ends is server time
+	"Slam", -- (circle, hitAt) a hand is coming; hitAt is server time
+	"Caught", -- (pen, foods) someone was caught and lost these
 	"Refused", -- (request, reason, spot) only to whoever asked
 }
 

@@ -28,9 +28,8 @@ return function(test, expect)
 		local world = server()
 		local player = join(world, { screen = "Phone" })
 		give(world, player, { Growth = 5900, Coins = 987654321, CarrySlots = 5 })
-		as(world, player, function()
-			mod(world, player, "Hud").setNoise(0.9, "The giant is waking up!")
-		end)
+		world:asServer(function() world:requireModule(world.server.Services.GiantService).wake() end)
+		stand(world, player, Vector3.new(0, 0, 60))
 		world:asServer(function() player:SetAttribute("SaveStatus", "Practice") end)
 		world:asServer(function()
 			for food = 1, 5 do table.insert(actor(world, player).Carry, { Food = food, Spot = 1 }) end
@@ -223,7 +222,9 @@ return function(test, expect)
 		world:step(1)
 		expect.equal(#visuals(world, player):GetChildren(), shown)
 		local made = world.instances.count - before
-		expect.truthy(made < 60, `{made} new objects were made during 12 more trips`)
+		-- Kinds of food that show up for the first time are new (about 40 to 60 objects). Forgetting to
+		-- reuse even one food per grab would make at least 2 objects for each of the 48 grabs.
+		expect.truthy(made < 96, `{made} new objects were made during 12 more trips`)
 		world:assertClean()
 	end)
 

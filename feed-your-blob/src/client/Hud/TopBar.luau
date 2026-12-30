@@ -103,6 +103,15 @@ function TopBar.new(parent: Instance)
 		Text = "",
 	})
 	local stir = GameConfig.Noise.StirAt / GameConfig.Noise.Max
+	-- Past this line the giant starts to stir.
+	local stirLine = Ui.frame({
+		Name = "StirLine",
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.fromScale(stir, 0),
+		Size = UDim2.new(0, 3, 1, 0),
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		BackgroundTransparency = 0.4,
+	})
 	local noise = Ui.frame({
 		Name = "Noise",
 		Visible = false,
@@ -117,15 +126,7 @@ function TopBar.new(parent: Instance)
 			Position = UDim2.fromOffset(4, 4),
 			Size = UDim2.new(1, -8, 1, -8),
 		}, { noiseFill }),
-		-- Past this line the giant starts to stir.
-		Ui.frame({
-			Name = "StirLine",
-			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.fromScale(stir, 0),
-			Size = UDim2.new(0, 3, 1, 0),
-			BackgroundColor3 = Color3.new(1, 1, 1),
-			BackgroundTransparency = 0.4,
-		}),
+		stirLine,
 		noiseText,
 	})
 
@@ -168,14 +169,37 @@ function TopBar.new(parent: Instance)
 		fill.Size = UDim2.fromScale(if after then math.max(0.08, progress) else 1, 1)
 	end
 
-	-- `level` is 0 to 1, or nil to hide the meter outside the kitchen.
-	function view.setNoise(level: number?, words: string?)
-		noise.Visible = level ~= nil
-		if level then
-			local name = if level >= stir then (if level >= 0.8 then "NoiseHigh" else "NoiseMid") else "NoiseLow"
-			noiseFill.BackgroundColor3 = Ui.color(name)
-			noiseFill.Size = UDim2.fromScale(math.clamp(level, 0, 1), 1)
-			noiseText.Text = words or ""
+	-- The noise meter. Hidden outside the house, except while he is awake: then everyone should know.
+	function view.updateNoise(inside: boolean)
+		local giant = State.giant
+		local awake = giant.Phase == "Awake"
+		noise.Visible = inside or awake
+		if not noise.Visible then
+			return
+		end
+		local left = if giant.Ends then giant.Ends - workspace:GetServerTimeNow() else 0
+		local level, color = State.noise / GameConfig.Noise.Max, "NoiseLow"
+		local words
+		if awake then
+			-- Now the bar shows how long he stays awake.
+			level, color = left / GameConfig.Giant.AwakeSeconds, "NoiseHigh"
+			words = if inside then `HE'S AWAKE! Dodge his hand! {math.max(0, math.ceil(left))}` else "The giant is awake! Wait here"
+		elseif left > 0 then
+			level, color = 1, "Asleep"
+			words = `Deep sleep: be as loud as you like! {math.ceil(left)}`
+		elseif giant.Phase == "Stirring" then
+			color = "NoiseMid"
+			words = "He's stirring... SNEAK!"
+		else
+			words = if level > 0.25 then "Snoring... not too loud" else "Zzz... he's asleep"
+		end
+		level = math.clamp(level, 0, 1)
+		noiseFill.Visible = level > 0.02
+		noiseFill.BackgroundColor3 = Ui.color(color)
+		noiseFill.Size = UDim2.fromScale(level, 1)
+		stirLine.Visible = giant.Phase ~= "Awake" and left <= 0
+		if noiseText.Text ~= words then
+			noiseText.Text = words
 		end
 	end
 

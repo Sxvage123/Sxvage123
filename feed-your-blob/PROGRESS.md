@@ -13,8 +13,8 @@ Roblox Studio is not available on the build machine, so "tested" means tested in
 | 06 | Saving | Done, not yet run on real Roblox | 30 tests (crashes, two servers, outages, damaged saves, purchases, shutdown), about 28 deliberate breaks caught |
 | 07 | Core loop | Done on the server; nothing to see yet | 29 tests with R6 and R15 bodies, 7 kinds of cheating, 6 bots making real trips for 10 minutes, 31 deliberate breaks |
 | 08 | Controls and HUD | Done, drawn on 6 kinds of screen; not yet tried in Studio | 23 tests with real clients (lag, lost messages, players leaving, over 20 screen sizes), pictures made from the real code, 32 deliberate breaks |
-| 09 | Noise and the giant | Queued | |
-| 10 | Giant model | Queued | |
+| 09 | The giant's brain | Done, tuned with pretend players only; real people have not tried it | 31 tests (dodging on every floor with R6 and R15 bodies and lag, liars, leaving mid-slam, whole servers of pretend players), 47 deliberate breaks: 39 caught, 6 more after new tests, 2 were useless code that was deleted |
+| 10 | Giant model | Next | |
 | 11 | Kitchen | Queued | |
 | 12 | Props, hiding spots, pens | Queued | |
 | 13 | Progression | Queued | |
@@ -43,7 +43,12 @@ Roblox Studio is not available on the build machine, so "tested" means tested in
 - Coins on screen count up by themselves from `Me.Coins` and `Me.Income`; the server corrects them every 15 seconds.
 - `Refused` is normal when someone else grabbed first (`Gone`). The client should put the food back quietly.
 - **Client code:** `State` (what the server said), `Actions` (what we want, shown before the server answers), `Interaction` (what the big button would do), `Views/*` (food, trail, blobs) and `Hud/*`. Models come from `Views/Pool`, which reuses them. Looks and timing are in `ClientConfig`.
-- **For the giant:** `Hud.setNoise(0 to 1, "words")` shows the meter and `Hud.setNoise(nil)` hides it. `Hud.pop("text")` shows a short message.
+- `Hud.pop("text")` shows a short message. The noise meter follows `State.noise` and `State.giant` by itself.
+- **The giant:** `NoiseService` listens (what the server sees counts, not what players claim), `GiantService` decides. `Logic/Slam.reaches` is the one rule for who is in danger, used by the server and the screen. Hooks for the shop: `GiantService.lullaby(seconds, by)`, `canWake()`, `wake(by)`. Signals: `woke`, `slept`, `slammed`, `caught`.
+- **Changed from DESIGN:** the warning lasts 2.2 seconds with a 12 stud circle (10.5 really hits), not 1.5 seconds and 14, because nobody could walk out of that in time with lag. He aims ahead of people who are moving, so "STOP!" and "MOVE!" on screen are always enough to be safe. He slams every 3 seconds.
+- **Changed from DESIGN:** noise is divided a little when more players are inside, he stirs at 60, and he calms down fast (5 per second) while everyone is quiet. With DESIGN's numbers six people walking woke him every half minute.
+- How often he wakes per 10 minutes, with pretend players: careful groups 0, one careless player about 6, a mixed server about 4, six careless players about 12. `lune run tools/giant-sim` prints the table; try other numbers with `lune run tools/giant-sim 16 Noise.GroupEase=0.4`.
+- Hiding spots are in `LayoutConfig.Hideouts` (gray boxes until prompt 12). `LayoutConfig.groundUnder`, `walkFrom` and `isCovered` answer where the floor is.
 - Carried food follows in a formation to the sides and low down (`ClientConfig.Carry.Places`), so it never blocks the camera.
 - `tools/pictures.sh` plays scenes with the real code and draws what players would see. Look at them after every visual change; they caught upside-down pizza that no test noticed.
 - `tests/engine/play.luau` has shortcuts for tests that play the game with real clients. `tools/test.sh [filter]` runs the spec files side by side.
