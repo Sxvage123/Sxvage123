@@ -22,9 +22,7 @@ for _, actionName: ActionName in allNames do
 	lookup[actionName] = actionName
 end
 
-local ActionNames = {
-	All = table.freeze(allNames),
-}
+local ActionNames = {}
 
 -- Turns untrusted text into a known action name, or nil when it is not one.
 function ActionNames.Parse(value: string): ActionName?

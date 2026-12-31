@@ -233,3 +233,17 @@ H.Test("tree-hop helper marks a selected branch", function()
 	Near(nodes[1].WorldPosition.Y, cf.Position.Y + size.Y / 2, 0.05, "on the surface")
 	Check(branch.TreeHopCollider.Transparency == 1, "invisible")
 end)
+
+H.Test("fallback: every package also works as a temporary ModuleScript", function()
+	local engine = newEngine()
+	for _, name in ORDER do
+		local module = engine.Create("ModuleScript")
+		module.Name = "HHInstaller"
+		module.Source = Setup.Installers[name]
+		module.Parent = engine.game:GetService("ServerStorage")
+		engine.RunCommand("require(game.ServerStorage.HHInstaller:Clone())", "fallback")
+		module:Destroy()
+	end
+	Check(run(engine, "G_Activate.luau"), "activation")
+	Check(#engine.Warnings == 1 and string.find(engine.Warnings[1], "Blender models still missing", 1, true), engine.Warnings[1])
+end)

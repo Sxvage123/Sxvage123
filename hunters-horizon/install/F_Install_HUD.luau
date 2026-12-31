@@ -1616,3 +1616,4 @@ if #kept > 0 then
 		.. "\nTo replace them, write OVERWRITE_EXISTING = true at the top of the package and run it again.")
 end
 print("[Hunter's Horizon] Next: " .. NEXT_STEP)
+return true

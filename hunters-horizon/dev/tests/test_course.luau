@@ -284,3 +284,40 @@ H.Test("missing and badly scaled models are reported, the game still works", fun
 		if item.Name == "HH_TestTree" then Near(item:GetExtentsSize().Y, 35, 0.5, "corrected") end
 	end
 end)
+
+H.Test("commands and routes from the acceptance tests", function()
+	local w = H.Start({})
+	local game = w.Engine.game
+	local function client(source)
+		local fn = assert(loadstring(source))
+		setfenv(fn, setmetatable({ game = game, Vector3 = w.Vector3 }, { __index = getfenv(0) }))
+		w.Engine.AsSide("client", fn)
+		w.Step(0.5)
+	end
+	-- 57: walk right from the farthest target.
+	w.Walk(-1, 0) w.Walk() w.Step(0.5)
+	local lock = w.Controller("LockOnController")
+	w.Engine.Tap("R")
+	for _ = 1, 3 do if lock.GetTarget().Model.Name ~= "Far Target" then w.Engine.Tap("X") w.Step(0.5) end end
+	Check(lock.GetTarget().Model.Name == "Far Target", "far target")
+	local reason
+	lock.TargetReleased.Connect(function(r) reason = r end)
+	w.Engine.CameraYaw = math.rad(90)
+	w.Engine.Move = w.Vector3.new(0, 0, 1)
+	w.Until(8, function() return reason ~= nil end)
+	Check(reason == "OutOfRange", "released: " .. tostring(reason) .. " at " .. w.Position().X)
+	w.Walk()
+	w.Place(0, 65, 900)
+	w.Step(1)
+	-- 76: invalid requests
+	client('game.ReplicatedStorage.HuntersHorizon.Remotes.Movement.MovementRequest:FireServer({Action = "GroundDash", RequestId = 0/0, CharacterGeneration = 1, Direction = Vector3.new(0/0, 0, 0)}) game.ReplicatedStorage.HuntersHorizon.Remotes.Movement.MovementRequest:FireServer("nonsense")')
+	Near(w.ServerStamina(), 100, 0.01, "invalid requests are free")
+	-- 75: duplicates
+	client('local r = game.ReplicatedStorage.HuntersHorizon.Remotes.Movement.MovementRequest local g = game.Players.LocalPlayer.Character:GetAttribute("CharacterGeneration") for i = 1, 5 do r:FireServer({Action = "GroundDash", RequestId = 999999, CharacterGeneration = g, Direction = Vector3.zAxis}) end')
+	Near(w.ServerStamina(), 78, 0.01, "one cost")
+	-- 10: death from the server
+	local old = w.Character()
+	w.OnServer(function() for _, p in game:GetService("Players"):GetPlayers() do p.Character:FindFirstChildOfClass("Humanoid").Health = 0 end end)
+	w.Step(6)
+	Check(w.Character() ~= old and w.Humanoid().Health == 100, "respawned")
+end)

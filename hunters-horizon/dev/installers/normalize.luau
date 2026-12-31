@@ -213,3 +213,4 @@ if good == #NAMES then
 else
 	warn(report)
 end
+return true

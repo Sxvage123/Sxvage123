@@ -128,3 +128,4 @@ if not workspace.StreamingEnabled then
 	print("[Hunter's Horizon] Optional: click Workspace and switch StreamingEnabled on in the Properties window.")
 end
 print("[Hunter's Horizon] Ready. Press F5 to play.")
+return true

@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hunter's Horizon installer</title>
+<meta name="claude:search" content="Step-by-step installer for Hunter's Horizon Milestone 1, a Roblox movement prototype. Copy buttons hand over the Studio Command Bar packages, the Blender model generator and all 45 scripts, followed by controls, an 85-point test checklist, troubleshooting and reference tables. White and forest-green page with a rendered training course on top. Also known as setup guide, script library, QA checklist.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+1p:wght@400;700&family=M+PLUS+1+Code:wght@400&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1c15);--ink:light-dark(#15241b,#e9f2ea);--soft:light-dark(#4a5a50,#a9bcae);--leaf:light-dark(#1f5b38,#17452b);--sky:light-dark(#dcf0f8,#172b33);--line:light-dark(#c9d8cd,#2f4638);--red:#c8322b;--code:light-dark(#f3f7f4,#0a1410)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:54px;scroll-behavior:smooth}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "M PLUS 1p",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Dela Gothic One","Arial Black",sans-serif;font-weight:400;line-height:1.08;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,52px)}h2{font-size:clamp(26px,3.4vw,38px);margin-bottom:12px}
+h3{font-size:19px;line-height:1.3;margin:0 0 8px}
+p,ul,ol{margin:0 0 12px;max-width:68ch}li{margin-bottom:6px}ul,ol{padding-left:22px}
+a{color:inherit}
+.band{padding:clamp(32px,5vw,64px) max(5vw,16px)}.in{max-width:1180px;margin:auto}
+.leaf{background:var(--leaf);color:#fff}.sky{background:var(--sky)}
+.hero img{display:block;width:100%;height:clamp(210px,38vw,460px);object-fit:cover;object-position:50% 45%}
+.hero .in{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,4fr);gap:24px 48px;align-items:end}
+.hero p{margin:0;font-size:17px}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav div{display:flex;gap:4px;overflow-x:auto;padding:0 max(5vw,16px);max-width:calc(1180px + 10vw);margin:auto}
+nav a{flex:none;padding:14px 20px 14px 0;text-decoration:none;font-weight:700}nav a:hover{text-decoration:underline}
+button{font-family:inherit;font-size:16px;font-weight:700;line-height:1.2;min-height:46px;padding:10px 20px;border:0;border-radius:6px;background:var(--red);color:#fff;cursor:pointer}
+button.plain{background:none;color:inherit;border:2px solid currentColor}
+button:hover{filter:brightness(1.1)}:focus-visible{outline:3px solid var(--red);outline-offset:3px}
+.steps{list-style:none;padding:0;max-width:none;margin:28px 0 0}
+.steps>li{display:grid;grid-template-columns:48px minmax(0,1fr);gap:0 16px;padding:24px 0;border-top:1px solid var(--line);margin:0}
+.steps input,.t input{appearance:none;width:32px;height:32px;margin:0;border:2px solid var(--leaf);border-radius:50%;cursor:pointer;background:var(--bg) center/20px no-repeat}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .steps input,:root:not([data-theme=light]) .t input{border-color:#6fae85}}
+.steps input:checked,.t input:checked{background-color:#2c8a52;border-color:#2c8a52;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M4 10.5l4 4 8-9' fill='none' stroke='white' stroke-width='3'/%3E%3C/svg%3E")}
+.act{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:6px 0 12px}
+.ok{background:var(--sky);padding:10px 14px;border-radius:6px;max-width:72ch}
+code{font:14px/1.5 "M PLUS 1 Code",ui-monospace,monospace;background:var(--code);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere;color:var(--ink)}
+pre{font:13px/1.5 "M PLUS 1 Code",ui-monospace,monospace;background:var(--code);color:var(--ink);padding:14px;border-radius:6px;overflow:auto;max-height:460px;margin:0 0 12px;tab-size:4}
+pre code{padding:0;background:none}
+kbd{font-family:inherit;font-size:14px;font-weight:700;line-height:1;border:1px solid var(--line);border-bottom-width:3px;border-radius:5px;padding:3px 7px;background:var(--bg);color:var(--ink);white-space:nowrap}
+table{border-collapse:collapse;width:100%;margin:0 0 20px}th,td{text-align:left;padding:10px 14px 10px 0;border-bottom:1px solid var(--line);vertical-align:top}th{font-weight:700}
+.leaf td,.leaf th{border-color:#ffffff40}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px 56px}
+details{border-top:1px solid var(--line)}summary{cursor:pointer;padding:12px 0;min-height:46px;font-weight:700}
+details[open]{padding-bottom:12px}
+.t{display:grid;grid-template-columns:32px minmax(0,1fr);gap:0 14px;padding:14px 0;border-top:1px solid var(--line)}
+.t p{margin:0}.t p+p{color:var(--soft)}
+.g{margin:32px 0 6px;display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+#count{font:400 clamp(26px,3.4vw,38px)/1.1 "Dela Gothic One",sans-serif}
+.head{white-space:pre-wrap;max-height:none}
+dialog{border:0;border-radius:10px;padding:20px;width:min(720px,92vw);background:var(--bg);color:var(--ink)}dialog textarea{width:100%;height:46vh;font:13px/1.5 ui-monospace,monospace;background:var(--code);color:var(--ink);border:1px solid var(--line)}
+@media(max-width:760px){.hero .in,.two{grid-template-columns:minmax(0,1fr)}.steps>li{grid-template-columns:36px minmax(0,1fr);gap:0 10px}}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;font-weight:700}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="hero">
+<img src="hero.jpg" alt="Training course made of the seven Blender models: a wooden arch with gold bands on a stone path, trees with landing branches, a rock wall, targets and a boulder">
+<div class="band leaf"><div class="in">
+<h1>Install Hunter's Horizon, Milestone 1</h1>
+<p>Follow the ten steps from top to bottom. Every step is copy, paste, run. You never write or change code. You need Roblox Studio and Blender 4.5 LTS.</p>
+</div></div>
+</header>
+<nav aria-label="Sections"><div><a href="#install">Install</a><a href="#play">Controls</a><a href="#tests">85 tests</a><a href="#fix">Fix problems</a><a href="#own">Add your own</a><a href="#inside">How it works</a><a href="#scripts">All scripts</a></div></nav>
+<main>
+<section class="band" id="install"><div class="in">
+<h2>Ten steps to a playable course</h2>
+<p><strong>Not yet run in Roblox Studio.</strong> I have no Studio here. The scripts passed a strict type check against Roblox's official API list and 75 automatic tests in a simulation that I built. The Blender script ran in real Blender 4.5.18. You do the first real Studio run, and the 85 tests below tell you what to look at.</p>
+<ol class="steps" id="steps">
+<li><input type="checkbox" id="s1" aria-label="Step 1 done"><div><h3>Prepare Roblox Studio</h3>
+<ol><li>Open Studio, choose <strong>New</strong>, then <strong>Baseplate</strong>. Save it with File &gt; Save to Roblox.</li>
+<li>Open File &gt; Beta Features, switch on <strong>Multi-line Command Bar</strong>, save, and restart Studio.</li>
+<li>Open File &gt; Avatar Settings. Click <strong>⋯</strong> at the top and choose <strong>R15 Only</strong>. In the Movement tab leave Abilities on <strong>Legacy Humanoid</strong>.</li>
+<li>Press <kbd>Ctrl 9</kbd> (Mac: <kbd>⌘ 9</kbd>) to open the Command Bar. In the Window menu also open <strong>Output</strong> and <strong>Explorer</strong>.</li></ol>
+<p>From now on "run it in the Command Bar" means: click into the Command Bar, paste with <kbd>Ctrl V</kbd>, then press <kbd>Ctrl Enter</kbd> (Mac: <kbd>⌘ Enter</kbd>) or the Run button.</p></div></li>
+<li><input type="checkbox" id="s2" aria-label="Step 2 done"><div><h3>Package A: foundation, scripts 1 to 18</h3>
+<p>Run it in the Command Bar. It creates all folders, the remotes, HuntersHUD and the first scripts.</p><div class="act" data-f="A_Install_Foundation.luau"></div>
+<p class="ok">Output shows: <code>Package A: 18 scripts created, 0 updated, 0 already up to date.</code></p></div></li>
+<li><input type="checkbox" id="s3" aria-label="Step 3 done"><div><h3>Package B, part 1: make the seven models in Blender</h3>
+<ol><li>Open Blender 4.5 LTS and click anywhere to close the start picture.</li>
+<li>Click the <strong>Scripting</strong> tab at the top right end of the tab row.</li>
+<li>Click <strong>New</strong> above the empty text area in the middle.</li>
+<li>Click into that area and paste with <kbd>Ctrl V</kbd>.</li>
+<li>Click the ▶ button above the text, or press <kbd>Alt P</kbd>.</li></ol>
+<div class="act" data-f="HH_M01_AssetGenerator.py"></div>
+<p class="ok">After a few seconds a message says <code>7 models exported successfully</code> and the folder with the files opens. It is <code>HuntersHorizon/M01_Assets</code> in your user folder.</p>
+<p>To use another folder, write its path between the quotes of <code>OUTPUT_DIRECTORY = r""</code> near the top before you press ▶.</p></div></li>
+<li><input type="checkbox" id="s4" aria-label="Step 4 done"><div><h3>Package B, part 2: import the models into Studio</h3>
+<ol><li>In Studio choose File &gt; <strong>Import</strong>. Go to the folder from step 3, select all seven <code>.fbx</code> files and open them.</li>
+<li>Click the name of the first file. Check these settings: Scale Unit <strong>Stud</strong> (or Studs), World Forward <strong>Front</strong>, World Up <strong>Top</strong>, Merge Meshes <strong>off</strong>, Add to Workspace <strong>on</strong>.</li>
+<li>If you changed something, right-click that file in the list and choose <strong>Apply settings to all</strong>.</li>
+<li>Click <strong>Import</strong> and wait until all seven are done.</li></ol>
+<p class="ok">Seven models named HH_Test... are in Workspace. Their place, size and color do not matter yet.</p></div></li>
+<li><input type="checkbox" id="s5" aria-label="Step 5 done"><div><h3>Package B, part 3: normalize the models</h3>
+<p>Run it in the Command Bar. It corrects names, size, pivots, colors and collision, wraps single meshes in a Model, and moves everything to ServerStorage &gt; HuntersHorizon &gt; BlenderAssets &gt; Testing.</p><div class="act" data-f="B_Normalize_Models.luau"></div>
+<p class="ok">Output shows: <code>7 of 7 models are ready.</code> with the size of each model.</p></div></li>
+<li><input type="checkbox" id="s6" aria-label="Step 6 done"><div><h3>Package C: server, scripts 19 to 25</h3>
+<p>Run it in the Command Bar.</p><div class="act" data-f="C_Install_Server.luau"></div><p class="ok">Output shows: <code>Package C: 7 scripts created</code></p></div></li>
+<li><input type="checkbox" id="s7" aria-label="Step 7 done"><div><h3>Package D: movement, scripts 26 to 34</h3>
+<p>Run it in the Command Bar.</p><div class="act" data-f="D_Install_Movement.luau"></div><p class="ok">Output shows: <code>Package D: 9 scripts created</code></p></div></li>
+<li><input type="checkbox" id="s8" aria-label="Step 8 done"><div><h3>Package E: lock-on, camera and effects, scripts 35 to 38</h3>
+<p>Run it in the Command Bar.</p><div class="act" data-f="E_Install_LockOn_Camera.luau"></div><p class="ok">Output shows: <code>Package E: 4 scripts created</code></p></div></li>
+<li><input type="checkbox" id="s9" aria-label="Step 9 done"><div><h3>Package F: interface and client start, scripts 39 to 45</h3>
+<p>Run it in the Command Bar.</p><div class="act" data-f="F_Install_HUD.luau"></div><p class="ok">Output shows: <code>Package F: 7 scripts created</code></p></div></li>
+<li><input type="checkbox" id="s10" aria-label="Step 10 done"><div><h3>Package G: activate and play</h3>
+<p>Run it in the Command Bar. It checks every folder and every script first. Only if everything is complete does it switch the three start scripts on.</p><div class="act" data-f="G_Activate.luau"></div>
+<p class="ok">Output shows: <code>All 45 scripts are complete. 3 start scripts are switched on.</code> and <code>Ready. Press F5 to play.</code></p>
+<p>Press <kbd>F5</kbd>. You stand in front of the arch in the picture above. Save the place when you are happy with it.</p></div></li>
+</ol>
+</div></section>
+
+<section class="band leaf" id="play"><div class="in">
+<h2>Controls</h2>
+<table class="stack"><thead><tr><th>Action</th><th>Keyboard</th><th>Gamepad</th><th>Touch</th></tr></thead><tbody id="keys"></tbody></table>
+<div class="two"><div><h3>Forward: the course</h3><p>Sprint lane, double-jump platform, air-dash gap, thin wall, wall-run left, wall-run right, wall jump, five tree hops, finish. If you fall, you return to the last large platform you stood on.</p></div>
+<div><h3>Left and right of the start</h3><p>Left are four targets for lock-on and a rock to hide behind. Right are pads that hurt, heal, stun, slow or drain you, then an untagged wall, a blocked branch and a breaking branch. The course exists only while you play in Studio, never in the published game.</p></div></div>
+</div></section>
+
+<section class="band" id="tests"><div class="in">
+<h2>85 acceptance tests</h2>
+<p>Tick each one when it behaves as described. Your ticks stay in this browser. If one fails, tell me its number and copy any red text from the Output window.</p>
+<p id="count" aria-live="polite">0 of 85 done</p>
+<div id="tl"></div>
+</div></section>
+
+<section class="band sky" id="fix"><div class="in">
+<h2>Fix problems</h2>
+<div id="fx"></div>
+</div></section>
+
+<section class="band" id="own"><div class="in">
+<h2>Add your own branches, walls and targets</h2>
+<div class="two">
+<div><h3>Tree-hop branches, the quick way</h3>
+<ol><li>Import your branch and place it. Its top must be level.</li><li>Click it in the Explorer. Hold <kbd>Ctrl</kbd> to select several.</li><li>Run this helper in the Command Bar.</li></ol><div class="act" data-f="B_Optional_TreeHopNodes.luau"></div>
+<p>The landing point is the middle of the top. To shift it, move the attachment named TreeHopNode.</p></div>
+<div><h3>Tree-hop branches, by hand</h3>
+<ol><li>Put an invisible Part named TreeHopCollider into the branch model: Anchored on, CanCollide on, Transparency 1. Its top must be level with the top of the branch.</li><li>Point at the Part in the Explorer, click <strong>+</strong> and choose <strong>Attachment</strong>. Name it <code>TreeHopNode</code>.</li><li>Move the attachment to the exact spot where the feet should land.</li><li>With the attachment selected, scroll to <strong>Tags</strong> in Properties, click <strong>+</strong> and enter <code>TreeHopNode</code>.</li></ol>
+<p>Hops reach 4 to 38 studs, with up to 25 studs of height difference. Leave about 6 studs of free space above the landing point.</p></div>
+<div><h3>Wall-run walls</h3><p>Give every solid part or MeshPart of the wall the tag <code>WallRunnable</code>. The face must be nearly vertical. Walls without the tag are never used.</p></div>
+<div><h3>Lock-on targets</h3><p>Give a Model the tag <code>LockOnTarget</code>. It works at once if the Model contains a Humanoid. Otherwise add the attributes <code>TargetHealth</code>, <code>TargetMaxHealth</code> and <code>TargetDisplayName</code>. The tag <code>FriendlyNPC</code> excludes a Model. Players can never be targeted on Whale Island.</p></div>
+<div><h3>Your own animations and sounds</h3><p>Until you add your own, the avatar uses the normal Roblox animations and there are no movement sounds. Upload yours, open MovementConfig (script 8) and paste the number between the quotes, for example at <code>DashForward = ""</code>.</p></div>
+<div><h3>Your own Blender models</h3><p>Work with 1 Blender unit = 1 stud. Apply all transforms with <kbd>Ctrl A</kbd>. Export as FBX with Apply Scalings set to FBX Units Scale, Forward -Z, Up Y and Apply Transform on.</p></div>
+</div></div></section>
+
+<section class="band sky" id="inside"><div class="in">
+<h2>How it works</h2>
+<h3>Which action may start from which state</h3>
+<table class="stack"><thead><tr><th>Action</th><th>Allowed while</th><th>Cost</th><th>Ends or resets</th></tr></thead><tbody id="st"></tbody></table>
+<p>Priority from high to low: Dead, Disabled (locked or stunned), TreeHopping, Dashing, WallRunning, Jumping or Falling, Sprinting, Walking, Idle. Death, a stun, a movement lock or a new character ends every action immediately.</p>
+<div class="two" style="margin-top:28px">
+<div><h3>Client and server</h3><p>Your computer moves your avatar at once and sends a request: action, running number, character number, and a direction, wall side or branch. It never sends stamina, speed, positions or cooldowns.</p><p>The server checks the request against its own data, takes the stamina, and answers with accepted or a reason plus the correct stamina. A rejected action is taken back. Repeated, malformed and too frequent requests are dropped.</p></div>
+<div><h3>Values you can change</h3><p>Double-click the script in the Explorer, change the number, press F5.</p>
+<ul><li><strong>MovementConfig</strong> (8): speeds, costs, cooldowns, distances</li><li><strong>CameraConfig</strong> (9): view angles, lock-on distance</li><li><strong>HUDConfig</strong> (10): colors, sizes, texts</li><li><strong>ResourceConfig</strong> (11): stamina, drain, recovery</li><li><strong>TestingConfig</strong> (12): test course. <code>Enabled = false</code> turns it off.</li></ul></div>
+<div><h3>Axes and units</h3><p>Blender X is Roblox X. Blender Z (up) is Roblox Y. Blender Y is Roblox minus Z. The script builds everything with 1 Blender unit as 1 stud, although Blender calls its unit a meter. If the importer applies another factor, the normalization command measures it, corrects it and prints the factor.</p></div>
+<div><h3>Model budgets</h3><table><thead><tr><th>Model</th><th>Size in studs</th><th>Triangles</th></tr></thead><tbody id="md"></tbody></table></div>
+<div><h3>What has been checked</h3><ul><li>Type check with both Luau solvers: no findings in 45 scripts</li><li>Static review: strict mode, 184 dependencies, no circular ones, no forbidden or asset-id use</li><li>75 simulated tests: movement at 20, 60 and 240 frames per second and up to 300 ms ping, installers, course, lock-on, interface, security, two players</li><li>Blender: two runs in one file, sizes and triangles re-measured from the exported FBX files</li></ul></div>
+<div><h3>What only Studio can show</h3><ul><li>How the importer treats scale, colors and collision shapes</li><li>How movement feels with Roblox's real physics and camera</li><li>Real phones, real gamepads and real network conditions</li><li>One addition to your specification: the character has an extra attribute <code>SpeedMultiplier</code>, so that slows stay under server control</li></ul></div>
+</div></div></section>
+
+<section class="band" id="scripts"><div class="in">
+<h2>All 45 scripts, one by one</h2>
+<p>You do not need these if the ten steps worked. Use them to compare or replace a single script: open the object at the given path, delete everything in it, and paste.</p>
+<div id="sl"></div>
+</div></section>
+</main>
+<dialog id="dlg"><h3>Copy by hand</h3><p>The browser did not allow copying. Click into the text, press <kbd>Ctrl A</kbd>, then <kbd>Ctrl C</kbd>.</p><textarea id="dt" readonly aria-label="Text to copy"></textarea><div class="act"><button id="dc">Close</button></div></dialog>
+<script src="tests.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const store={get(){try{return JSON.parse(localStorage.getItem('hh-m01')||'{}')}catch{return{}}},set(v){try{localStorage.setItem('hh-m01',JSON.stringify(v))}catch{}}};
+const KEYS=[['Jump, double jump, wall-run (hold)','Space','A','Jump button'],['Sprint','Hold Left Shift','L3 (on/off)','SPRINT (on/off)'],['Dash','Q','B','DASH'],['Tree-hop','E','Y','HOP'],['Lock on, release','R or middle mouse button','R3','LOCK'],['Previous, next target','Z, X','L1, R1','< and >']];
+$('keys').innerHTML=KEYS.map(r=>'<tr>'+r.map(c=>`<td>${esc(c)}</td>`).join('')+'</tr>').join('');
+const ST=[['Sprint','Idle, Walking, Sprinting, Jumping, Falling','8 per second','Key released, standing still, 0 stamina'],['Double jump','Jumping, Falling','12','Once per flight, again after landing'],['Ground dash','Idle, Walking, Sprinting','22','0.18 s or an obstacle, cooldown 0.85 s'],['Air dash','Jumping, Falling, WallRunning','22','Once per flight, same cooldown'],['Wall-run','Jumping, Falling','5, then 14 per second','1.8 s, 0 stamina, key released, wall ends. Same wall again after 0.65 s'],['Wall jump','WallRunning','Free','Immediately'],['Tree-hop','Idle, Walking, Sprinting, Jumping, Falling, WallRunning','15','Landing. Cooldown 0.45 s, a pause of 1.5 s after 4 hops']];
+$('st').innerHTML=ST.map(r=>'<tr>'+r.map(c=>`<td>${c}</td>`).join('')+'</tr>').join('');
+const MD=[['Platform','20 x 2 x 20','380 of 500'],['Wall','2 x 20 x 40','600 of 1,000'],['Tree','22 x 35 x 22','1,067 of 3,500'],['Branch','12 x 2 x 5','182 of 500'],['Target','4 x 6 x 3','470 of 1,500'],['Arch','16 x 16 x 3','1,020 of 1,500'],['Rock','8 x 7 x 8','150 of 500']];
+$('md').innerHTML=MD.map(r=>'<tr>'+r.map(c=>`<td>${c}</td>`).join('')+'</tr>').join('');
+const FX=[
+['Nothing happens after pasting, or a red message mentions a malformed string','The paste was cut off. Nothing was installed. Use the detour: 1. In the Explorer point at ServerStorage, click +, choose ModuleScript and name it <code>HHInstaller</code>. 2. Open it, delete everything, paste the package. 3. Run <code>require(game.ServerStorage.HHInstaller:Clone())</code> in the Command Bar. 4. Repeat with the next package and delete HHInstaller at the end.'],
+['"Stop the game first"','Press Shift F5. Packages work only while the game is not running.'],
+['"... is a Part, but a Folder is needed"','Your place already has something else with that name. Rename it and run the package again. Nothing was changed.'],
+['"These scripts contain other code and were NOT changed"','The package protects code that is not its own. If you want the original back, write <code>true</code> instead of <code>false</code> after <code>OVERWRITE_EXISTING =</code> near the top of the package before you run it.'],
+['Activation stopped','The red list names every missing or incomplete script and its package. Run that package again, then package G.'],
+['I can move, but there is no course','The Blender models are missing or have other names. The Output window lists them. Repeat steps 4 and 5.'],
+['The normalization command reports wrong proportions','The model was imported lying on its side. Delete it, import it again with World Up set to Top and World Forward set to Front, then run step 5 again.'],
+['A model is far too large or too small','Run step 5 again. It corrects any uniform scale. If it still fails, set Scale Unit to Stud in the importer and import that file again.'],
+['Models are gray or have one color','Run step 5 again. If the report says "merged into one mesh", import that file again with Merge Meshes off.'],
+['The Blender script says that names are already used','You have your own objects with these names in the open file. Choose File > New > General in Blender and run the script there.'],
+['The avatar looks blocky or an action behaves oddly','Check that Avatar Settings is set to R15 Only and that Abilities is Legacy Humanoid.'],
+['Remove everything','Delete the folder HuntersHorizon in ReplicatedStorage, ServerScriptService, ServerStorage and StarterPlayer > StarterPlayerScripts, then StarterGui > HuntersHUD. Directly after a package, Ctrl Z also works.']];
+$('fx').innerHTML=FX.map(f=>`<details><summary>${esc(f[0])}</summary><p>${f[1]}</p></details>`).join('');
+let n=0;$('tl').innerHTML=TESTS.map(g=>`<h3 class="g">${g[0]}</h3>`+g[1].map(t=>{n++;return`<div class="t"><input type="checkbox" id="t${n}" aria-label="Test ${n} passed"><div><p><strong>${n}. ${t[0]}.</strong> ${t[1]}</p><p>${t[2]}</p></div></div>`}).join('')).join('');
+const saved=store.get();
+const count=()=>{$('count').textContent=document.querySelectorAll('.t input:checked').length+' of 85 done'};
+for(const b of document.querySelectorAll('.steps input,.t input')){b.checked=!!saved[b.id];b.onchange=()=>{const v=store.get();if(b.checked)v[b.id]=1;else delete v[b.id];store.set(v);count()}}
+count();
+const cache={};
+const load=f=>cache[f]??=fetch(f).then(r=>{if(!r.ok)throw Error(r.status);return r.text()}).catch(e=>{delete cache[f];throw e});
+const ready={};
+async function copy(btn,get){const old=btn.dataset.l??=btn.textContent;let text;
+try{text=get();if(text instanceof Promise){btn.textContent='Loading...';text=await text}}catch{btn.textContent='Could not load. Try again';return}
+try{await navigator.clipboard.writeText(text);btn.textContent='Copied';}catch{$('dt').value=text;$('dlg').showModal();$('dt').select();btn.textContent=old;return}
+clearTimeout(btn.tm);btn.tm=setTimeout(()=>btn.textContent=old,2500)}
+$('dc').onclick=()=>$('dlg').close();
+for(const a of document.querySelectorAll('[data-f]')){const name=a.dataset.f,f='files/'+name+'.txt';
+a.innerHTML=`<button>Copy ${name.endsWith('.py')?'the Blender script':name[0]==='B'?'the command':name[0]==='G'?'package G':'package '+name[0]}</button><button class="plain" aria-expanded="false">Show code</button>`;
+const [c,s]=a.children,pre=document.createElement('pre');pre.hidden=true;pre.tabIndex=0;a.after(pre);
+load(f).then(t=>ready[f]=t).catch(()=>{});
+c.onclick=()=>copy(c,()=>ready[f]??load(f));
+s.onclick=async()=>{pre.hidden=!pre.hidden;s.setAttribute('aria-expanded',!pre.hidden);s.textContent=pre.hidden?'Show code':'Hide code';if(!pre.textContent){try{pre.textContent=await load(f)}catch{pre.textContent='Could not load the code. Reload the page.'}}}}
+load('scripts.json').then(t=>{const S=JSON.parse(t);let last='';
+const names={A:'Package A: foundation',C:'Package C: server',D:'Package D: movement',E:'Package E: lock-on, camera, effects',F:'Package F: interface and start'};
+for(const s of S){if(s.package!==last){last=s.package;const h=document.createElement('h3');h.className='g';h.textContent=names[last];$('sl').append(h)}
+const line='-'.repeat(60),name=s.path.split('/').pop(),d=document.createElement('details');
+d.innerHTML='<summary></summary><pre class="head"></pre><div class="act"><button>Copy this script</button></div><pre tabindex="0"></pre>';
+d.children[0].textContent=s.number+'. '+name;
+d.children[1].textContent=`${line}\nSCRIPT NUMBER: ${s.number}\nSCRIPT NAME: ${name}\nINSTANCE TYPE: ${s.class}\nEXACT EXPLORER PATH: ${s.path.replaceAll('/',' > ')}\n${line}\n\nPASTE THE ENTIRE FOLLOWING CODE INTO THIS OBJECT:`;
+d.ontoggle=()=>{if(d.open)d.children[3].textContent=s.source};
+const b=d.querySelector('button');b.onclick=()=>copy(b,()=>s.source);$('sl').append(d)}}).catch(()=>{$('sl').textContent='The scripts could not be loaded. Reload the page.'});
+}
+</script>
+</body>
+</html>

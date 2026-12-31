@@ -1243,6 +1243,8 @@ function Engine.Require(module, side)
 	Engine.AsSide(side, function() result = env.require(module) end)
 	return result
 end
+-- Full-screen interface frames end below the 58 pixel top bar.
+function Engine.SetScreenSize(size) DEFAULTS.GuiObject.AbsoluteSize = Vector2.new(size.X, size.Y - 58) end
 -- Runs text like the Studio Command Bar does.
 function Engine.RunCommand(source, name)
 	local fn, message = loadstring(source, name)

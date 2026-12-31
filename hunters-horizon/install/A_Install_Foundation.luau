@@ -305,9 +305,7 @@ for _, actionName: ActionName in allNames do
 	lookup[actionName] = actionName
 end
 
-local ActionNames = {
-	All = table.freeze(allNames),
-}
+local ActionNames = {}
 
 -- Turns untrusted text into a known action name, or nil when it is not one.
 function ActionNames.Parse(value: string): ActionName?
@@ -1889,3 +1887,4 @@ if #kept > 0 then
 		.. "\nTo replace them, write OVERWRITE_EXISTING = true at the top of the package and run it again.")
 end
 print("[Hunter's Horizon] Next: " .. NEXT_STEP)
+return true

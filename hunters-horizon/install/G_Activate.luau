@@ -59,7 +59,7 @@ local SCRIPTS = {
 	{ Number = 1, Package = "A", Class = "ModuleScript", Path = "ReplicatedStorage/HuntersHorizon/Shared/Types/SharedTypes", Checksum = 841983710, Tail = " = \"Keyboard\" | \"Gamepad\" | \"Touch\"\n\nreturn table.freeze({})" },
 	{ Number = 2, Package = "A", Class = "ModuleScript", Path = "ReplicatedStorage/HuntersHorizon/Shared/Types/MovementTypes", Checksum = 683468326, Tail = "on: number,\n\tWallSide: WallSide?,\n}\n\nreturn table.freeze({})" },
 	{ Number = 3, Package = "A", Class = "ModuleScript", Path = "ReplicatedStorage/HuntersHorizon/Shared/Types/CameraTypes", Checksum = 1477666799, Tail = "\"CharacterRemoved\"\n\t| \"NotEligible\"\n\nreturn table.freeze({})" },
-	{ Number = 4, Package = "A", Class = "ModuleScript", Path = "ReplicatedStorage/HuntersHorizon/Shared/Constants/ActionNames", Checksum = 54866788, Tail = "ction == \"WallRunStop\"\nend\n\nreturn table.freeze(ActionNames)" },
+	{ Number = 4, Package = "A", Class = "ModuleScript", Path = "ReplicatedStorage/HuntersHorizon/Shared/Constants/ActionNames", Checksum = 378122836, Tail = "ction == \"WallRunStop\"\nend\n\nreturn table.freeze(ActionNames)" },
 	{ Number = 5, Package = "A", Class = "ModuleScript", Path = "ReplicatedStorage/HuntersHorizon/Shared/Constants/AttributeNames", Checksum = 196076506, Tail = "argetMaxHealth\",\n\t}),\n}\n\nreturn table.freeze(AttributeNames)" },
 	{ Number = 6, Package = "A", Class = "ModuleScript", Path = "ReplicatedStorage/HuntersHorizon/Shared/Constants/TagNames", Checksum = 2066652292, Tail = "riendlyNPC = \"FriendlyNPC\",\n}\n\nreturn table.freeze(TagNames)" },
 	{ Number = 7, Package = "A", Class = "ModuleScript", Path = "ReplicatedStorage/HuntersHorizon/Shared/Constants/StateNames", Checksum = 1949636809, Tail = "\tend\n\treturn Names.Idle\nend\n\nreturn table.freeze(StateNames)" },
@@ -223,3 +223,4 @@ if not workspace.StreamingEnabled then
 	print("[Hunter's Horizon] Optional: click Workspace and switch StreamingEnabled on in the Properties window.")
 end
 print("[Hunter's Horizon] Ready. Press F5 to play.")
+return true

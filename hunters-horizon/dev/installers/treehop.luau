@@ -58,3 +58,4 @@ if recording ~= nil then
 	ChangeHistoryService:FinishRecording(recording, Enum.FinishRecordingOperation.Commit)
 end
 print(string.format("[Hunter's Horizon] %d branches are ready for tree-hopping.", count))
+return true

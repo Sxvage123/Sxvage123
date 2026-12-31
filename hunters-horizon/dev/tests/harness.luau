@@ -77,7 +77,9 @@ function Harness.Start(options)
 	engine.Latency = options.Latency or 0
 	engine.Deferred = options.Deferred == true
 	if options.Viewport then
-		engine.game:GetService("Workspace").CurrentCamera.ViewportSize = options.Viewport(engine)
+		local size = options.Viewport(engine)
+		engine.game:GetService("Workspace").CurrentCamera.ViewportSize = size
+		engine.SetScreenSize(size)
 	end
 	if options.Install then options.Install(engine) else addScripts(engine) end
 	if not options.NoModels then addModels(engine, options) end
