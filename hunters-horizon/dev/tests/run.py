@@ -86,8 +86,9 @@ end
             if name.endswith(".luau") or name.endswith(".lua") or name.endswith(".txt"):
                 out.append('INSTALLERS["%s"] = %s' % (
                     name, luau_string(open(os.path.join(installers, name), encoding="utf-8").read())))
-    models = os.environ.get("MODELS")
-    out.append("local MODELS = " + (open(models, encoding="utf-8").read() if models else "nil"))
+    # Mesh names and sizes measured in the FBX files that Blender exported.
+    models = open(os.path.join(HERE, "blender_models.txt"), encoding="utf-8").read()
+    out.append("local MODELS = " + models)
     out.append("local TEST = " + luau_string(open(test_file, encoding="utf-8").read()))
     out.append("""
 local ARGS = { ... }

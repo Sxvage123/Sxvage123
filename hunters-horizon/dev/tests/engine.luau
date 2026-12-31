@@ -429,6 +429,31 @@ function methods.FindFirstChildOfClass(self, className)
 	end
 	return nil
 end
+function methods.FindFirstChildWhichIsA(self, className, recursive)
+	for _, child in if recursive then methods.GetDescendants(self) else data[self].Children do
+		if methods.IsA(child, className) then return child end
+	end
+	return nil
+end
+function methods.GetBoundingBox(self) -- models in the tests are never rotated
+	local low, high
+	for _, part in methods.GetDescendants(self) do
+		if methods.IsA(part, "BasePart") then
+			local a, b = part.Position - part.Size / 2, part.Position + part.Size / 2
+			low = if low then low:Min(a) else a
+			high = if high then high:Max(b) else b
+		end
+	end
+	return CFrame.new((low + high) / 2), high - low
+end
+function methods.FindFirstAncestor(self, name)
+	local current = data[self].Parent
+	while current ~= nil do
+		if data[current].Props.Name == name then return current end
+		current = data[current].Parent
+	end
+	return nil
+end
 function methods.FindFirstAncestorOfClass(self, className)
 	local current = data[self].Parent
 	while current ~= nil do
@@ -858,7 +883,7 @@ function methods.IsLoaded() return true end
 Workspace = methods.GetService(game, "Workspace")
 data[Workspace].InGame = true
 local Players = methods.GetService(game, "Players")
-for _, name in { "ReplicatedStorage", "ServerScriptService", "ServerStorage", "StarterGui", "StarterPlayer", "CollectionService", "RunService", "UserInputService", "ContextActionService", "GuiService", "ChangeHistoryService" } do
+for _, name in { "ReplicatedStorage", "ServerScriptService", "ServerStorage", "StarterGui", "StarterPlayer", "CollectionService", "RunService", "UserInputService", "ContextActionService", "GuiService", "ChangeHistoryService", "ScriptEditorService", "Selection" } do
 	methods.GetService(game, name)
 end
 local starterScripts = create("StarterPlayerScripts")
@@ -866,6 +891,12 @@ setParent(starterScripts, services.StarterPlayer)
 local camera = create("Camera")
 setParent(camera, Workspace)
 Workspace.CurrentCamera = camera
+
+-- Studio-only services used by the installers
+function methods.UpdateSourceAsync(_, target, callback) target.Source = callback(target.Source) end
+function methods.Get(_) return Engine.Selected or {} end
+function methods.TryBeginRecording(_, name) assert(type(name) == "string") return name end
+function methods.FinishRecording(_, id, operation) assert(id ~= nil and operation.Name) end
 
 -- CollectionService
 function methods.AddTag(_, instance, tag)
@@ -903,7 +934,7 @@ local renderSteps = {}
 function methods.IsStudio() return true end
 function methods.IsServer() return SIDE == "server" end
 function methods.IsClient() return SIDE == "client" end
-function methods.IsRunning() return true end
+function methods.IsRunning() return Engine.Running == true end
 function methods.BindToRenderStep(_, name, priority, fn)
 	for _, step in renderSteps do assert(step.Name ~= name, "render step " .. name .. " is bound twice") end
 	table.insert(renderSteps, { Name = name, Priority = priority, Fn = fn })
@@ -1217,7 +1248,10 @@ function Engine.RunCommand(source, name)
 	local fn, message = loadstring(source, name)
 	if fn == nil then error(message) end
 	setfenv(fn, createEnvironment(nil, "command"))
+	local before = #Engine.Errors
 	Engine.AsSide("server", fn)
+	flushDeferred()
+	if #Engine.Errors > before then error(table.remove(Engine.Errors), 0) end
 end
 
 ------------------------------------------------------------------ main loop

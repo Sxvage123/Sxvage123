@@ -40,22 +40,10 @@ local function addScripts(engine)
 	end
 end
 
-local FAKE_MODELS = {
-	HH_TestPlatform = { { "HH_TestPlatform_Stone", 0, 0, 0, 20, 2, 20 } },
-	HH_TestWall = { { "HH_TestWall_Rock", 0, 0, 0, 2, 20, 40 } },
-	HH_TestTree = {
-		{ "HH_TestTree_Trunk", 0, -5, 0, 4, 25, 4 },
-		{ "HH_TestTree_Foliage", 0, 10, 0, 22, 15, 22 },
-	},
-	HH_TestBranch = { { "HH_TestBranch_Wood", 0, 0, 0, 12, 2, 5 } },
-	HH_TestTarget = { { "HH_TestTarget_Wood", 0, 0, 0, 4, 6, 3 } },
-	HH_TestArch = { { "HH_TestArch_Wood", 0, 0, 0, 16, 16, 3 } },
-	HH_TestRock = { { "HH_TestRock_Dark", 0, 0, 0, 8, 7, 8 } },
-}
 local function addModels(engine, options)
 	local folder = resolve(engine, "ServerStorage/HuntersHorizon/BlenderAssets/Testing", true)
 	local V, CF = engine.CreateEnvironment(nil, "server").Vector3, engine.CreateEnvironment(nil, "server").CFrame
-	for name, meshes in Setup.Models or FAKE_MODELS do
+	for name, meshes in Setup.Models do
 		if options.MissingModels and table.find(options.MissingModels, name) then continue end
 		local model = engine.Create("Model")
 		model.Name = name
@@ -114,6 +102,7 @@ function Harness.Start(options)
 	floor.CFrame = CFrame.new(0, -5, 0)
 	floor.Parent = world.Workspace
 
+	engine.Running = true
 	local server = resolve(engine, "ServerScriptService/HuntersHorizon")
 	engine.RunScript(server.ServerBootstrap, "server")
 	engine.RunScript(server.Testing.MovementTestSetup, "server")
