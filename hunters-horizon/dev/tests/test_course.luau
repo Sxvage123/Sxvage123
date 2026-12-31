@@ -26,7 +26,7 @@ H.Test("course is built once, only from Blender models", function()
 	local w = H.Start({})
 	Check(#w.Engine.Warnings == 0, "warning: " .. tostring(w.Engine.Warnings[1]))
 	local folder = w.Workspace.Testing.MovementCourse.GeneratedCourse
-	local visible, trees, branches, nodes = 0, 0, 0, 0
+	local visible, trees, branches, nodes, arches = 0, 0, 0, 0, 0
 	local tags = w.Engine.game:GetService("CollectionService")
 	for _, item in folder:GetDescendants() do
 		if item:IsA("BasePart") and not item:IsA("MeshPart") then
@@ -34,9 +34,11 @@ H.Test("course is built once, only from Blender models", function()
 		end
 		if item:IsA("MeshPart") then visible += 1 Check(item.Anchored, "anchored") end
 		if item.Name == "HH_TestTree" then trees += 1 end
+		if item.Name == "HH_TestArch" then arches += 1 end
 		if item.Name == "HH_TestBranch" then branches += 1 end
 		if tags:HasTag(item, "TreeHopNode") then nodes += 1 end
 	end
+	Check(arches == 2, "start and finish arch")
 	Check(visible > 40, "models " .. visible)
 	Check(trees == 6 and branches == 7 and nodes == 7, string.format("trees %d branches %d nodes %d", trees, branches, nodes))
 	Check(#tags:GetTagged("LockOnTarget") == 4, "targets")
@@ -188,7 +190,10 @@ H.Test("test branches: blocked is never offered, breaking one ends the hop", fun
 	w.Step(1.5)
 	Check(controller.GetMovementState() == "Idle", "safe: " .. controller.GetMovementState())
 	Check(w.Position().Y < 66, "fell")
-	w.Step(3)
+	w.Step(2)
+	w.Place(84, 65, 900)
+	w.Walk(0.8, -0.6) w.Step(0.05) w.Walk()
+	w.Step(0.5)
 	Check(controller.GetTreeHopCandidate() ~= nil, "branch returns")
 end)
 

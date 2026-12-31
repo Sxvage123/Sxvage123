@@ -321,6 +321,26 @@ local function placePad(top: Vector3, title: string, subtitle: string, handler: 
 	createLabel(top + Vector3.yAxis * 8, title, subtitle)
 end
 
+-- An arch to walk through. `ground` is the center between its posts.
+local function placeArch(ground: Vector3)
+	local size = TestingConfig.TemplateSizes.HH_TestArch
+	local center = ground + Vector3.yAxis * (size.Y / 2)
+	local model = placeModel(names.Arch, CFrame.new(center), 1, courseFolder)
+	if model == nil then
+		return
+	end
+	-- Two simple colliders keep the opening free.
+	for _, part in getMeshParts(model) do
+		part.CanCollide = false
+		part.CanQuery = false
+	end
+	local postSize = Vector3.new(2, size.Y, size.Z * 0.8)
+	for _, side in { -1, 1 } do
+		local offset = Vector3.new(side * (size.X / 2 - 1.6), 0, 0)
+		createInvisiblePart("ArchCollider", CFrame.new(center + offset), postSize, true)
+	end
+end
+
 ------------------------------------------------------------------------------
 -- Trees
 ------------------------------------------------------------------------------
@@ -335,14 +355,22 @@ local function placeTree(base: Vector3)
 	if model == nil then
 		return
 	end
-	-- Leaves never block movement, rays or the camera.
+	-- Leaves, roots and bark never block movement, rays or the camera. One
+	-- simple invisible trunk does, so the automatic collision shape of the
+	-- imported mesh cannot get in the way of a hop.
 	for _, part in getMeshParts(model) do
-		if string.find(part.Name, "Foliage", 1, true) ~= nil then
-			part.CanCollide = false
-			part.CanQuery = false
-			part.CanTouch = false
-		end
+		part.CanCollide = false
+		part.CanQuery = false
+		part.CanTouch = false
 	end
+	local width = TestingConfig.TreeTrunkRadius * 1.8
+	local height = TestingConfig.TreeBranchHeight + 7
+	createInvisiblePart(
+		"TrunkCollider",
+		CFrame.new(base + Vector3.yAxis * (height / 2)),
+		Vector3.new(width, height, width),
+		true
+	)
 end
 
 -- A branch that grows out of the trunk above `base` toward `direction`.
@@ -595,7 +623,8 @@ local function buildCourse()
 
 	-- 1. Spawn platform and sprint lane.
 	placePlatform(at(0, 0, 0), 1, true)
-	createLabel(at(0, 9, 14), "SPRINT", "hold Shift")
+	placeArch(at(0, 0, 13))
+	createLabel(at(0, 18, 13), "SPRINT", "hold Shift")
 	local laneSections = math.ceil(course.SprintLaneLength / platformLength)
 	for index = 1, laneSections do
 		placePlatform(at(0, 0, index * platformLength), 1, index % 2 == 0)
@@ -673,22 +702,8 @@ local function buildCourse()
 	up -= 4
 	forward += 8 + half
 	placePlatform(at(right, up, forward), 1, true)
-	local archSize = TestingConfig.TemplateSizes.HH_TestArch
-	local archCenter = at(right, up + archSize.Y / 2, forward)
-	local arch = placeModel(names.Arch, CFrame.new(archCenter), 1, courseFolder)
-	if arch ~= nil then
-		-- Simple colliders keep the opening free.
-		for _, part in getMeshParts(arch) do
-			part.CanCollide = false
-			part.CanQuery = false
-		end
-		local postSize = Vector3.new(2, archSize.Y, archSize.Z * 0.8)
-		for _, side in { -1, 1 } do
-			local offset = Vector3.new(side * (archSize.X / 2 - 1.6), 0, 0)
-			createInvisiblePart("ArchCollider", CFrame.new(archCenter + offset), postSize, true)
-		end
-	end
-	createLabel(at(right, up + archSize.Y + 2, forward), "FINISH", "well done, hunter!")
+	placeArch(at(right, up, forward))
+	createLabel(at(right, up + TestingConfig.TemplateSizes.HH_TestArch.Y + 2, forward), "FINISH", "well done, hunter!")
 	placePad(at(right, up, forward + 6), "BACK TO START", "", function(player: Player)
 		lastCheckpoint[player] = nil
 		MovementService.TeleportCharacter(player, CFrame.new(startTop + Vector3.yAxis * 4))
