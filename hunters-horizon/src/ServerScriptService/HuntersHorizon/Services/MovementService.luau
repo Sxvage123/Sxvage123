@@ -75,6 +75,8 @@ type CharacterState = {
 	GroundedTime: number,
 	LeftGroundAt: number,
 	VerticalSpeed: number,
+	-- True from falling until the landing is confirmed.
+	HasFallen: boolean,
 	AirJumpsUsed: number,
 	AirDashesUsed: number,
 	AirResetBlockedUntil: number,
@@ -213,6 +215,7 @@ end
 local function blockAirReset(state: CharacterState, duration: number)
 	state.AirResetBlockedUntil = os.clock() + duration + MovementConfig.Network.LatencyAllowance
 	state.GroundedTime = 0
+	state.HasFallen = false
 end
 
 local function sendResponse(player: Player, action: ActionName, requestId: number, generation: number, reason: Reason)
@@ -631,14 +634,17 @@ end
 local function confirmLanding(state: CharacterState)
 	state.AirJumpsUsed = 0
 	state.AirDashesUsed = 0
+	state.HasFallen = false
 end
 
 local function updateGround(state: CharacterState, deltaTime: number)
 	local now = os.clock()
 	local rootPart = state.Record.RootPart
-	local previousSpeed = state.VerticalSpeed
 	local verticalSpeed = rootPart.AssemblyLinearVelocity.Y
 	state.VerticalSpeed = verticalSpeed
+	if verticalSpeed < -2 then
+		state.HasFallen = true
+	end
 
 	local rootHeight = getRootHeight(state)
 	-- The longer reach is only used to recognise very short ground contacts.
@@ -666,9 +672,9 @@ local function updateGround(state: CharacterState, deltaTime: number)
 	end
 	state.GroundedTime = 0
 	-- Jumping again right after touching the floor can be faster than the
-	-- server's updates. Falling that turns into rising close above walkable
+	-- confirmation time. A fall that turns into rising close above walkable
 	-- ground, without any approved air action, must have been a landing.
-	if previousSpeed < -2 and verticalSpeed > 15 and probe.Part ~= nil then
+	if state.HasFallen and verticalSpeed > 15 and probe.Part ~= nil then
 		confirmLanding(state)
 	end
 end
@@ -860,6 +866,7 @@ local function createCharacterState(record: CharacterRecord): CharacterState
 		GroundedTime = 0,
 		LeftGroundAt = -math.huge,
 		VerticalSpeed = 0,
+		HasFallen = false,
 		AirJumpsUsed = 0,
 		AirDashesUsed = 0,
 		AirResetBlockedUntil = 0,

@@ -536,8 +536,10 @@ end
 
 -- One tree with a blocked branch and one with a branch that breaks away.
 local function buildTreeHopTests()
-	local base = at(86, 0, 0)
+	-- The tree stands lower, so its branches are one hop above the players.
+	local base = at(100, course.TreeHopRise - TestingConfig.TreeBranchHeight, 0)
 	placePlatform(at(80, 0, 0), 1, false)
+	placePlatform(base, 1, false)
 	placeTree(base)
 
 	local backward = Vector3.zAxis
@@ -566,9 +568,12 @@ local function buildTreeHopTests()
 				continue
 			end
 			isBroken = true
-			for _, instance in parts do
-				instance:Destroy()
-			end
+			-- Break in the middle of the flight.
+			task.delay(0.15, function()
+				for _, instance in parts do
+					instance:Destroy()
+				end
+			end)
 			task.delay(3, function()
 				if courseFolder.Parent ~= nil then
 					parts = placeBranch(base, forward)

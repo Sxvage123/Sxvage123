@@ -104,6 +104,9 @@ function AirDash.GetFreeDistance(direction: Vector3, distance: number): number
 	local rootHeight = CharacterUtils.GetRootHeight(bound.Context.Humanoid, rootPart)
 	local reach = distance + config.CollisionPadding
 	local free = RaycastUtils.SweepBody(rootPart, rootHeight, direction, reach, bound.Params)
+	if free >= reach then
+		return distance
+	end
 	return math.max(0, free - config.CollisionPadding)
 end
 
